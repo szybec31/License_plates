@@ -65,6 +65,7 @@ node_modules/
 frontend/dist/
 frontend/build/
 frontend/.vite/
+frontend/package-lock.json
 
 # =========================
 # IDEs and editors
