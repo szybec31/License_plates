@@ -49,6 +49,7 @@ class Segmentation:
     scale: float              # skala: obraz roboczy / oryginał
     variant: str = ""
     candidates: list[Box] = field(default_factory=list)
+    score: float = 0.0        # ocena group_score wybranej grupy
 
 
 def preprocess(image: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
@@ -234,24 +235,32 @@ def group_score(group: list[Box], variant: str) -> float:
             + 0.25 * ("_dark" in variant))
 
 
-def segment_plate(image: np.ndarray) -> Segmentation:
-    """Zwraca ramki znaków posortowane od lewej do prawej."""
+def segment_variants(image: np.ndarray) -> list[Segmentation]:
+    """Wynik segmentacji dla KAŻDEGO z 16 wariantów binaryzacji, z oceną group_score.
+
+    Używane w etapie 3, gdzie wariant można wybrać także na podstawie pewności CNN.
+    """
     gray, blue, scale = preprocess(image)
 
-    best = None
+    results = []
     for name, binary in binarizations(gray).items():
         candidates = find_candidates(binary, blue)
         group = best_line_group(candidates)
         group = split_wide(merge_overlapping(group), binary)
         score = group_score(group, name)
 
-        if best is None or score > best[0]:
-            best = (score, name, binary, group, candidates)
+        boxes = [Box(round(b.x / scale), round(b.y / scale),
+                     max(1, round(b.w / scale)), max(1, round(b.h / scale))) for b in group]
+        results.append(Segmentation(boxes=boxes, binary=binary, scale=scale, variant=name,
+                                    candidates=candidates, score=score))
 
-    _, name, binary, group, candidates = best
-    boxes = [Box(round(b.x / scale), round(b.y / scale),
-                 max(1, round(b.w / scale)), max(1, round(b.h / scale))) for b in group]
-    return Segmentation(boxes=boxes, binary=binary, scale=scale, variant=name, candidates=candidates)
+    return results
+
+
+def segment_plate(image: np.ndarray) -> Segmentation:
+    """Zwraca ramki znaków posortowane od lewej do prawej (wariant z najwyższym group_score)."""
+    # max() przy remisie zwraca pierwszy element - tak samo jak wcześniejsza pętla z "score > best"
+    return max(segment_variants(image), key=lambda s: s.score)
 
 
 def crop_characters(image: np.ndarray, boxes: list[Box], size: int = 32, margin: float = 0.1,

@@ -71,10 +71,15 @@ def build_transforms(train: bool) -> v2.Compose:
 
 
 class CharDataset(Dataset):
-    """Wycinki znaków 1x32x32 z indeksem z build_chars.py (chars_<split>.csv)."""
+    """Wycinki znaków 1x32x32 z indeksem z build_chars.py (chars_<split>.csv).
 
-    def __init__(self, split: str, train: bool = False, with_noise: bool = True):
-        index = pd.read_csv(CHARS_DIR / f"chars_{split}.csv", dtype={"char": str})
+    chars_dir pozwala wskazać inny zbiór wycinków o tym samym formacie, np. data/chars_aligned
+    z align_chars.py (etap 3).
+    """
+
+    def __init__(self, split: str, train: bool = False, with_noise: bool = True,
+                 chars_dir: Path = CHARS_DIR):
+        index = pd.read_csv(chars_dir / f"chars_{split}.csv", dtype={"char": str})
         if not with_noise:
             index = index[index["char"] != NOISE]
 
@@ -85,8 +90,9 @@ class CharDataset(Dataset):
         self.transform = build_transforms(train)
 
         # Wycinki są małe, więc cały zbiór trzymamy w pamięci
+        self.chars_dir = chars_dir
         self.images = [
-            torch.from_numpy(cv2.imread(str(CHARS_DIR / f), cv2.IMREAD_GRAYSCALE)).unsqueeze(0)
+            torch.from_numpy(cv2.imread(str(chars_dir / f), cv2.IMREAD_GRAYSCALE)).unsqueeze(0)
             for f in self.index["file"]
         ]
 
