@@ -1,8 +1,8 @@
 {
-  "checkpoint": "C:\\Politechnika\\Python_project\\License_plate\\experiments\\checkpoints\\crnn\\final.pt",
+  "checkpoint": "experiments\\checkpoints\\crnn\\first_32x128.pt",
   "split": "test",
   "parameters": 809733,
-  "ms_per_plate_cpu": 4.9,
+  "ms_per_plate_cpu": 3.3,
   "best_epoch": 90,
   "metrics": {
     "n": 112,

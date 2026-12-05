@@ -9,3 +9,4 @@ tqdm
 scikit-learn
 scikit-image
 jiwer
+fast-plate-ocr[onnx]

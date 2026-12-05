@@ -61,9 +61,23 @@ Frontend: http://localhost:5173
 - has_suffix - pole wykrywające obrazy o tym samym numerze tablicy (0 - brak).
 - label - numer tablicy rejestracyjnej odczytanej z nazwy pliku.
 
+### Model odniesienia - fast-plate-ocr bez uczenia, katalog `experiments/pretrained_ocr/`
+
+Gotowy OCR tablic rejestracyjnych [fast-plate-ocr](https://github.com/ankandrew/fast-plate-ocr) z modelami wytrenowanymi przez autora biblioteki na dużych zbiorach tablic z wielu krajów, użyty bez żadnego uczenia na naszych danych. Model dostaje cały obraz tablicy i od razu zwraca tekst (stała liczba pozycji ze znakiem wypełnienia, bez segmentacji); modele "global" rozpoznają też kraj. Wejście przygotowuje sama biblioteka według konfiguracji modelu, wynik jest tylko ograniczany do alfabetu etykiet. Porównywane są cztery modele (`cct-s-v2-global-model` - domyślny zalecany przez autora, `cct-xs-v2-global-model`, `global-plates-mobile-vit-v2-model`, `european-plates-mobile-vit-v2-model`); model wybieramy na val.
+
+```powershell
+python -m pip install "fast-plate-ocr[onnx]"                                                    # jednorazowo; wagi ~5 MB/model pobierane przy 1. użyciu
+python experiments/pretrained_ocr/fast_plate_ocr_eval.py --split val                                  # wszystkie modele - wybór na val
+python experiments/pretrained_ocr/fast_plate_ocr_eval.py --split test --model cct-xs-v2-global-model  # test tylko dla wybranego modelu
+```
+Model wybrany na val: `cct-xs-v2-global-model` (91,5% tablic; pozostałe: `cct-s-v2` 88,7%, `global-plates-mobile-vit-v2` 87,7%, `european-plates-mobile-vit-v2` 84,0%).
+Wyniki (te same metryki co dla pozostałych modeli): `experiments/results/pretrained_ocr/fast_plate_ocr_<model>/` - `summary_<split>.json`, `predictions_<split>.csv` (z rozpoznanym krajem), `errors_<split>.png`.
+
+**Ograniczenie:** używany zbiór danych (European License Plates, Kaggle) jest publiczny, a autor fast-plate-ocr nie publikuje listy obrazów użytych do uczenia modeli. Nie można więc wykluczyć, że część naszych obrazów walidacyjnych i testowych (lub inne zdjęcia tych samych tablic) była w zbiorze uczącym tych modeli. Nie da się tego sprawdzić, dlatego wynik fast-plate-ocr należy traktować jako optymistyczne oszacowanie z góry, a nie wynik na danych, których model nie widział. Nasze modele (CNN + segmentacja, CRNN) były uczone wyłącznie na podziale train i ich wyniki na test tego problemu nie mają. Porównanie pokazuje zatem, jak daleko są nasze modele od dojrzałego, gotowego rozwiązania uczonego na dużo większych danych, a nie który model jest "lepszy" w ścisłym sensie.
+
 ### Model 2 - CRNN (CNN + BiLSTM + CTC), katalog `experiments/crnn/`
 
-Cała tablica (skala szarości) skalowana do 32x128. Warstwy konwolucyjne zmniejszają wysokość do 1, a 32 kolumny obrazu tworzą sekwencję dla dwukierunkowego LSTM. Uczenie funkcją CTC wyłącznie na tekście całej tablicy - bez etykiet pojedynczych znaków i bez segmentacji. Ze względu na mały zbiór (516 obrazów treningowych) stosowana jest augmentacja: perspektywa, przekształcenia afiniczne, rozmycie, jasność/kontrast, szum, erozja/dylatacja, odwrócenie jasności. Odczyt: dekodowanie greedy CTC. Ewaluacja metrykami z etapu 0 (`common/metrics.py`) na tym samym podziale co model CNN.
+Cała tablica (skala szarości) skalowana do stałego rozmiaru - w modelu końcowym 48x192 z marginesem 4% po bokach (konfiguracja domyślna `train.py`: 32x128). Warstwy konwolucyjne zmniejszają wysokość do 1, a kolumny obrazu (szerokość / 4, czyli 48 kroków) tworzą sekwencję dla dwukierunkowego LSTM. Uczenie funkcją CTC wyłącznie na tekście całej tablicy - bez etykiet pojedynczych znaków i bez segmentacji. Ze względu na mały zbiór (516 obrazów treningowych) stosowana jest augmentacja: perspektywa, przekształcenia afiniczne, rozmycie, jasność/kontrast, szum, erozja/dylatacja, odwrócenie jasności. Odczyt: dekodowanie greedy CTC. Ewaluacja metrykami z etapu 0 (`common/metrics.py`) na tym samym podziale co model CNN.
 
 | Plik | Zadanie |
 |---|---|
@@ -88,8 +102,10 @@ Wypisuje liczność podziałów i zapisuje `experiments/results/crnn/augmentatio
 ```powershell
 python experiments/crnn/train.py
 ```
-- `experiments/checkpoints/crnn/final.pt` - najlepszy model (poza gitem),
-- `experiments/results/crnn/final/history.csv`, `training_curves.png` - przebieg treningu.
+- `experiments/checkpoints/crnn/default.pt` - najlepsza epoka tego treningu (poza gitem),
+- `experiments/results/crnn/default/history.csv`, `training_curves.png` - przebieg treningu.
+
+To konfiguracja domyślna 32x128 (nazwa `default`). Model końcowy (48x192) - patrz "Model końcowy CRNN" niżej. Pierwszy wytrenowany model 32x128 z początku eksperymentów leży w `checkpoints/crnn/first_32x128.pt` i `results/crnn/first_32x128/` (tylko historycznie, nie jest nigdzie używany).
 
 Przez pierwsze ~30-40 epok strata stoi w miejscu, a dokładność wynosi 0 (typowy "płaskowyż" CTC, sieć przewiduje same puste symbole) - to normalne, early stopping nie działa przed epoką `--min-epochs` (60). Dokładność "train" w logu liczona jest z augmentacją i dropoutem, więc jest zaniżona; dokładność na czystych obrazach treningowych daje `evaluate.py --split train`.
 
@@ -122,7 +138,7 @@ python experiments/crnn/ablations.py
 python experiments/crnn/ablations.py --only base no_aug     # wybrane warianty
 python experiments/crnn/ablations.py --skip-existing        # bez ponownego treningu
 ```
-Każdy wariant to konfiguracja domyślna z jedną zmianą (nazwa bazowa `base`, więc `final.pt` nie jest nadpisywany). Dla każdego liczone są metryki na val i dokładność na czystym zbiorze train. Wynik: `experiments/results/crnn/ablations.csv`. Warianty `base_seed1` / `base_seed2` pokazują rozrzut wyników przy samej zmianie ziarna - mniejsze różnice między wariantami nie są istotne (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
+Każdy wariant to konfiguracja domyślna (32x128) z jedną zmianą; wariant bazowy nazywa się `base`, a model końcowy `h48w192_e250.pt` nie jest tu trenowany ani nadpisywany. Dla każdego liczone są metryki na val i dokładność na czystym zbiorze train. Wynik: `experiments/results/crnn/ablations.csv`. Warianty `base_seed1` / `base_seed2` pokazują rozrzut wyników przy samej zmianie ziarna - mniejsze różnice między wariantami nie są istotne (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
 
 **5. Odczyt pojedynczego obrazu**
 
@@ -130,4 +146,35 @@ Każdy wariant to konfiguracja domyślna z jedną zmianą (nazwa bazowa `base`, 
 python experiments/crnn/predict.py dataset/0310CRG.png
 ```
 
-**Uwaga metodyczna:** konfigurację (rozmiar wejścia, warianty z ablacji) wybieramy na podstawie wyników na **val**. Zbiór **test** uruchamiamy tylko dla wybranego modelu - wybór na teście zawyżyłby wynik. Wybrany wariant można wytrenować ponownie z `--name final`, żeby stał się modelem domyślnym.
+**Uwaga metodyczna:** konfigurację (rozmiar wejścia, warianty z ablacji) wybieramy na podstawie wyników na **val**. Zbiór **test** uruchamiamy tylko dla wybranego modelu - wybór na teście zawyżyłby wynik.
+
+**Model końcowy CRNN:** `experiments/checkpoints/crnn/h48w192_e250.pt` - wejście 48x192, margines 4%, 250 epok. Wybrany na val (najwyższa dokładność tablic, przy remisie niższy CER, potem wyższa średnia z 10 ostatnich epok). Jest domyślnym modelem w `predict.py` i `evaluate.py` (bez `--checkpoint`). Odtworzenie:
+
+```powershell
+python experiments/crnn/train.py --name h48w192_e250 --img-height 48 --img-width 192 --pad 0.04 --epochs 250
+```
+
+### Ostateczne porównanie modeli - `experiments/final_comparison.py`
+
+Uruchamia trzy modele końcowe - każdy osobno, na tych samych obrazach testowych, z tymi samymi metrykami (`common/metrics.py`). Każdy z nich został wybrany wcześniej wyłącznie na val:
+
+| Model | Checkpoint / wariant |
+|---|---|
+| CNN + segmentacja | `experiments/checkpoints/cnn/final.pt`, tryb `rerank` z wagami dobranymi na val |
+| CRNN | `experiments/checkpoints/crnn/h48w192_e250.pt` (domyślny w `crnn/predict.py`) |
+| fast-plate-ocr (bez uczenia) | `cct-xs-v2-global-model` (najlepszy z 4 modeli na val) |
+
+**Wymagania:** wytrenowane checkpointy obu modeli (`cnn/final.pt` z kroków CNN, `crnn/h48w192_e250.pt`) oraz zainstalowany `fast-plate-ocr[onnx]`.
+
+```powershell
+python experiments/final_comparison.py                # zbiór testowy (~30 s na CPU)
+python experiments/final_comparison.py --split val    # kontrolnie na walidacji
+```
+
+Wynik w konsoli i w `experiments/results/final_comparison/`:
+- `comparison_<split>.csv` - dokładność tablic z 95% przedziałem ufności (Wilson), CER, dokładność długości, dokładność osobno dla tablic jedno- i dwurzędowych, czas odczytu tablicy na CPU, liczba parametrów,
+- `mcnemar_<split>.csv` - dokładny test McNemara dla każdej pary modeli (na ilu tablicach tylko jeden z modeli ma rację i czy różnica jest istotna przy p < 0,05),
+- `predictions_<split>.csv` - odczyt każdej tablicy przez każdy model, w kolumnach obok siebie,
+- `summary_<split>.json` - całość + najczęstsze pomyłki znaków każdego modelu.
+
+Przy ~110 tablicach testowych przedział ufności dokładności ma szerokość ok. +-7-8 p.p., dlatego o tym, czy jeden model jest lepszy od drugiego, rozstrzyga test McNemara, a nie sama różnica procentów. Wynik fast-plate-ocr obarczony jest ograniczeniem opisanym wyżej (publiczny zbiór danych).

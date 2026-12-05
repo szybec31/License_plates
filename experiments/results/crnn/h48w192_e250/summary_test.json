@@ -1,0 +1,57 @@
+{
+  "checkpoint": "experiments\\checkpoints\\crnn\\h48w192_e250.pt",
+  "split": "test",
+  "parameters": 809733,
+  "ms_per_plate_cpu": 6.4,
+  "best_epoch": 220,
+  "metrics": {
+    "n": 112,
+    "plate_accuracy": 0.8214285714285714,
+    "cer": 0.04539559014267185,
+    "length_accuracy": 0.9196428571428571,
+    "top_confusions": [
+      [
+        "O->0",
+        2
+      ],
+      [
+        "D->G",
+        1
+      ],
+      [
+        "8->9",
+        1
+      ],
+      [
+        "1->T",
+        1
+      ],
+      [
+        "4->E",
+        1
+      ],
+      [
+        "G->S",
+        1
+      ],
+      [
+        "T->Y",
+        1
+      ],
+      [
+        "D->Q",
+        1
+      ],
+      [
+        "G->6",
+        1
+      ],
+      [
+        "4->1",
+        1
+      ]
+    ]
+  },
+  "mean_confidence_correct": 0.9759413043478261,
+  "mean_confidence_wrong": 0.867525
+}

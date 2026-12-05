@@ -10,7 +10,9 @@ Wyniki:
 - experiments/results/crnn/<nazwa>/training_curves.png    - wykresy loss / dokładności / CER.
 
 Przykłady:
-    python experiments/crnn/train.py                         # konfiguracja domyślna ("final")
+    python experiments/crnn/train.py                         # konfiguracja domyślna 32x128 ("default")
+    python experiments/crnn/train.py --name h48w192_e250 --img-height 48 --img-width 192 --pad 0.04 --epochs 250
+                                                             # model końcowy (wybrany na val)
     python experiments/crnn/train.py --name no_aug --no-augment
     python experiments/crnn/train.py --name small --width 32 --lstm-hidden 64
 """
@@ -44,7 +46,7 @@ CRNN_RESULTS_DIR = RESULTS_DIR / "crnn"
 
 @dataclass
 class TrainConfig:
-    name: str = "final"
+    name: str = "default"            # model końcowy to osobny wariant (h48w192_e250), patrz README
     augment: bool = True
     img_height: int = 32             # wielokrotność 16 (4 poolingi po wysokości)
     img_width: int = 128             # wielokrotność 4; liczba kroków CTC = img_width / 4

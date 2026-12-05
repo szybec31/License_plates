@@ -1,33 +1,33 @@
 {
-  "checkpoint": "C:\\Politechnika\\Python_project\\License_plate\\experiments\\checkpoints\\crnn\\final.pt",
+  "checkpoint": "experiments\\checkpoints\\crnn\\w192_e250.pt",
   "split": "val",
   "parameters": 809733,
-  "ms_per_plate_cpu": 7.0,
-  "best_epoch": 90,
+  "ms_per_plate_cpu": 4.3,
+  "best_epoch": 146,
   "metrics": {
     "n": 106,
     "plate_accuracy": 0.7547169811320755,
-    "cer": 0.06275579809004093,
-    "length_accuracy": 0.9528301886792453,
+    "cer": 0.06002728512960437,
+    "length_accuracy": 0.9622641509433962,
     "top_confusions": [
       [
         "O->0",
-        5
+        2
+      ],
+      [
+        "O->D",
+        2
+      ],
+      [
+        "0->D",
+        2
       ],
       [
         "Q->0",
-        3
+        1
       ],
       [
         "0->O",
-        2
-      ],
-      [
-        "1->L",
-        2
-      ],
-      [
-        "D->Q",
         1
       ],
       [
@@ -43,15 +43,15 @@
         1
       ],
       [
-        "Y->T",
+        "C->G",
         1
       ],
       [
-        "D->C",
+        "X->A",
         1
       ]
     ]
   },
-  "mean_confidence_correct": 0.9492825,
-  "mean_confidence_wrong": 0.8674307692307691
+  "mean_confidence_correct": 0.95748625,
+  "mean_confidence_wrong": 0.9163769230769231
 }

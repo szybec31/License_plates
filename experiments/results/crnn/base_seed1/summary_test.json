@@ -1,0 +1,57 @@
+{
+  "checkpoint": "experiments\\checkpoints\\crnn\\base_seed1.pt",
+  "split": "test",
+  "parameters": 809733,
+  "ms_per_plate_cpu": 3.4,
+  "best_epoch": 115,
+  "metrics": {
+    "n": 112,
+    "plate_accuracy": 0.7678571428571429,
+    "cer": 0.0622568093385214,
+    "length_accuracy": 0.9017857142857143,
+    "top_confusions": [
+      [
+        "O->0",
+        2
+      ],
+      [
+        "B->8",
+        1
+      ],
+      [
+        "D->8",
+        1
+      ],
+      [
+        "8->6",
+        1
+      ],
+      [
+        "1->T",
+        1
+      ],
+      [
+        "4->A",
+        1
+      ],
+      [
+        "Q->0",
+        1
+      ],
+      [
+        "0->6",
+        1
+      ],
+      [
+        "T->Y",
+        1
+      ],
+      [
+        "X->Z",
+        1
+      ]
+    ]
+  },
+  "mean_confidence_correct": 0.9721906976744188,
+  "mean_confidence_wrong": 0.8626346153846154
+}

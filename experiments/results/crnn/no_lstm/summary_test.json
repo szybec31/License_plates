@@ -1,0 +1,57 @@
+{
+  "checkpoint": "experiments\\checkpoints\\crnn\\no_lstm.pt",
+  "split": "test",
+  "parameters": 540805,
+  "ms_per_plate_cpu": 2.9,
+  "best_epoch": 104,
+  "metrics": {
+    "n": 112,
+    "plate_accuracy": 0.7410714285714286,
+    "cer": 0.07003891050583658,
+    "length_accuracy": 0.8571428571428571,
+    "top_confusions": [
+      [
+        "0->O",
+        2
+      ],
+      [
+        "0->9",
+        2
+      ],
+      [
+        "8->S",
+        1
+      ],
+      [
+        "9->S",
+        1
+      ],
+      [
+        "1->5",
+        1
+      ],
+      [
+        "J->1",
+        1
+      ],
+      [
+        "G->5",
+        1
+      ],
+      [
+        "G->C",
+        1
+      ],
+      [
+        "O->0",
+        1
+      ],
+      [
+        "T->Y",
+        1
+      ]
+    ]
+  },
+  "mean_confidence_correct": 0.9742385542168673,
+  "mean_confidence_wrong": 0.8434758620689656
+}

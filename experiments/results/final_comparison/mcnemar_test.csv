@@ -1,0 +1,4 @@
+model_A,model_B,only_A_correct,only_B_correct,p_value,significant_0.05
+CNN + segmentacja (rerank),CRNN (h48w192_e250),8,13,0.38331031799316406,False
+CNN + segmentacja (rerank),fast-plate-ocr (cct-xs-v2-global-model)*,2,20,0.00012111663818359375,True
+CRNN (h48w192_e250),fast-plate-ocr (cct-xs-v2-global-model)*,1,14,0.0009765625,True

@@ -1,16 +1,16 @@
 """Ablacje CRNN (etap 4): co daje każdy element konfiguracji.
 
-Każdy wariant to konfiguracja domyślna z train.py ("final") z JEDNĄ zmianą. Dla każdego:
+Każdy wariant to konfiguracja domyślna z train.py (32x128, tu pod nazwą "base") z JEDNĄ zmianą. Dla każdego:
 1. trening (train.py),
 2. odczyt wszystkich tablic val (greedy CTC) - metryki z common/metrics.py,
 3. odczyt tablic train BEZ augmentacji - luka train/val pokazuje przeuczenie.
 
-"final" trenowany także z innymi ziarnami losowania - rozrzut pokazuje, jakie różnice są
+"base" trenowany także z innymi ziarnami losowania - rozrzut pokazuje, jakie różnice są
 w granicach szumu (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
 
 Wynik: experiments/results/crnn/ablations.csv (+ wypisana tabela).
-Checkpointy wariantów: experiments/checkpoints/crnn/<nazwa>.pt (final.pt nie jest nadpisywany,
-wariant bazowy nazywa się tu "base").
+Checkpointy wariantów: experiments/checkpoints/crnn/<nazwa>.pt (model końcowy h48w192_e250.pt
+nie jest tu trenowany ani nadpisywany).
 
     python experiments/crnn/ablations.py                         # wszystko (~1,5-2 h na CPU)
     python experiments/crnn/ablations.py --only base no_aug
