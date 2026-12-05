@@ -22,7 +22,9 @@ from crnn.dataset import build_transforms, preprocess
 from crnn.model import greedy_decode, load_checkpoint
 
 
-DEFAULT_CHECKPOINT = ROOT_DIR / "experiments" / "checkpoints" / "crnn" / "final.pt"
+# Model końcowy wybrany na val (najwyższa dokładność tablic, przy remisie niższy CER, potem wyższa
+# średnia z 10 ostatnich epok): wejście 48x192, margines 4%, 250 epok - wariant h48w192_e250
+DEFAULT_CHECKPOINT = ROOT_DIR / "experiments" / "checkpoints" / "crnn" / "h48w192_e250.pt"
 
 
 class CRNNReader:

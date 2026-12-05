@@ -1,0 +1,54 @@
+{
+  "model": "fast-plate-ocr cct-xs-v2-global-model (gotowy, bez uczenia)",
+  "split": "val",
+  "ms_per_plate_cpu": 2.8,
+  "metrics": {
+    "n": 106,
+    "plate_accuracy": 0.9150943396226415,
+    "cer": 0.030013642564802184,
+    "length_accuracy": 0.9905660377358491,
+    "top_confusions": [
+      [
+        "0->O",
+        2
+      ],
+      [
+        "1->I",
+        2
+      ],
+      [
+        "O->0",
+        1
+      ],
+      [
+        "1->2",
+        1
+      ],
+      [
+        "6->9",
+        1
+      ],
+      [
+        "9->6",
+        1
+      ],
+      [
+        "D->C",
+        1
+      ],
+      [
+        "Q->W",
+        1
+      ],
+      [
+        "0->8",
+        1
+      ],
+      [
+        "4->7",
+        1
+      ]
+    ]
+  },
+  "limitation": "publiczny zbiór danych - możliwe, że obrazy były w zbiorze uczącym modelu"
+}

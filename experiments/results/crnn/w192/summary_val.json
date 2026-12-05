@@ -2,7 +2,7 @@
   "checkpoint": "experiments\\checkpoints\\crnn\\w192.pt",
   "split": "val",
   "parameters": 809733,
-  "ms_per_plate_cpu": 6.0,
+  "ms_per_plate_cpu": 4.5,
   "best_epoch": 148,
   "metrics": {
     "n": 106,

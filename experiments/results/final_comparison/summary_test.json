@@ -1,0 +1,168 @@
+{
+  "split": "test",
+  "n": 112,
+  "two_row_plates": 12,
+  "models": [
+    {
+      "model": "CNN + segmentacja (rerank)",
+      "plate_accuracy": 0.7767857142857143,
+      "ci95_low": 0.6912242655289212,
+      "ci95_high": 0.8439893364931502,
+      "cer": 0.11284046692607004,
+      "length_accuracy": 0.8214285714285714,
+      "acc_one_row": 0.83,
+      "acc_two_row": 0.3333333333333333,
+      "ms_per_plate_cpu": 66.0,
+      "parameters": 820933.0
+    },
+    {
+      "model": "CRNN (h48w192_e250)",
+      "plate_accuracy": 0.8214285714285714,
+      "ci95_low": 0.7402140786509034,
+      "ci95_high": 0.881324297890857,
+      "cer": 0.04539559014267185,
+      "length_accuracy": 0.9196428571428571,
+      "acc_one_row": 0.84,
+      "acc_two_row": 0.6666666666666666,
+      "ms_per_plate_cpu": 5.2,
+      "parameters": 809733.0
+    },
+    {
+      "model": "fast-plate-ocr (cct-xs-v2-global-model)*",
+      "plate_accuracy": 0.9375,
+      "ci95_low": 0.8765843230965197,
+      "ci95_high": 0.9693984671964321,
+      "cer": 0.01297016861219196,
+      "length_accuracy": 0.9910714285714286,
+      "acc_one_row": 0.95,
+      "acc_two_row": 0.8333333333333334,
+      "ms_per_plate_cpu": 2.1,
+      "parameters": null
+    }
+  ],
+  "mcnemar": [
+    {
+      "model_A": "CNN + segmentacja (rerank)",
+      "model_B": "CRNN (h48w192_e250)",
+      "only_A_correct": 8,
+      "only_B_correct": 13,
+      "p_value": 0.38331031799316406,
+      "significant_0.05": false
+    },
+    {
+      "model_A": "CNN + segmentacja (rerank)",
+      "model_B": "fast-plate-ocr (cct-xs-v2-global-model)*",
+      "only_A_correct": 2,
+      "only_B_correct": 20,
+      "p_value": 0.00012111663818359375,
+      "significant_0.05": true
+    },
+    {
+      "model_A": "CRNN (h48w192_e250)",
+      "model_B": "fast-plate-ocr (cct-xs-v2-global-model)*",
+      "only_A_correct": 1,
+      "only_B_correct": 14,
+      "p_value": 0.0009765625,
+      "significant_0.05": true
+    }
+  ],
+  "details": {
+    "CNN + segmentacja (rerank)": {
+      "top_confusions": [
+        [
+          "O->0",
+          3
+        ],
+        [
+          "0->O",
+          1
+        ],
+        [
+          "D->0",
+          1
+        ],
+        [
+          "1->I",
+          1
+        ]
+      ]
+    },
+    "CRNN (h48w192_e250)": {
+      "top_confusions": [
+        [
+          "O->0",
+          2
+        ],
+        [
+          "D->G",
+          1
+        ],
+        [
+          "8->9",
+          1
+        ],
+        [
+          "1->T",
+          1
+        ],
+        [
+          "4->E",
+          1
+        ],
+        [
+          "G->S",
+          1
+        ],
+        [
+          "T->Y",
+          1
+        ],
+        [
+          "D->Q",
+          1
+        ],
+        [
+          "G->6",
+          1
+        ],
+        [
+          "4->1",
+          1
+        ]
+      ]
+    },
+    "fast-plate-ocr (cct-xs-v2-global-model)*": {
+      "top_confusions": [
+        [
+          "0->O",
+          2
+        ],
+        [
+          "K->N",
+          1
+        ],
+        [
+          "K->X",
+          1
+        ],
+        [
+          "6->G",
+          1
+        ],
+        [
+          "8->B",
+          1
+        ],
+        [
+          "O->0",
+          1
+        ],
+        [
+          "T->K",
+          1
+        ]
+      ]
+    }
+  },
+  "note": "* fast-plate-ocr: publiczny zbiór danych - model mógł widzieć te obrazy podczas uczenia"
+}
