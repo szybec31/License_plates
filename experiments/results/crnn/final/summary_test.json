@@ -1,0 +1,57 @@
+{
+  "checkpoint": "C:\\Politechnika\\Python_project\\License_plate\\experiments\\checkpoints\\crnn\\final.pt",
+  "split": "test",
+  "parameters": 809733,
+  "ms_per_plate_cpu": 4.9,
+  "best_epoch": 90,
+  "metrics": {
+    "n": 112,
+    "plate_accuracy": 0.7142857142857143,
+    "cer": 0.08690012970168612,
+    "length_accuracy": 0.8660714285714286,
+    "top_confusions": [
+      [
+        "M->H",
+        3
+      ],
+      [
+        "B->8",
+        2
+      ],
+      [
+        "4->A",
+        2
+      ],
+      [
+        "O->0",
+        2
+      ],
+      [
+        "D->Q",
+        2
+      ],
+      [
+        "M->E",
+        1
+      ],
+      [
+        "1->4",
+        1
+      ],
+      [
+        "D->8",
+        1
+      ],
+      [
+        "A->4",
+        1
+      ],
+      [
+        "8->9",
+        1
+      ]
+    ]
+  },
+  "mean_confidence_correct": 0.9520600000000001,
+  "mean_confidence_wrong": 0.811115625
+}
