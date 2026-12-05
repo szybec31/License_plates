@@ -1,0 +1,113 @@
+{
+  "checkpoint": "C:\\Politechnika\\Python_project\\License_plate\\experiments\\checkpoints\\cnn\\final.pt",
+  "split": "test",
+  "parameters": 820933,
+  "classifier": {
+    "crops": 679,
+    "accuracy_all": 0.93519882179676,
+    "accuracy_chars": 0.9308600337268128,
+    "noise_recall": 0.9651162790697675,
+    "top_confusions": {
+      "O->0": 3,
+      "3->J": 2,
+      "3->B": 2,
+      "9->B": 2,
+      "0->O": 1,
+      "A->Z": 1,
+      "F->9": 1,
+      "K->1": 1,
+      "noise->9": 1,
+      "D->0": 1
+    }
+  },
+  "ms_per_plate_cpu": 114.1,
+  "rerank_weights": {
+    "alpha": 10.0,
+    "beta": 0.5,
+    "gamma": 0.5
+  },
+  "oracle_plate_accuracy": 0.7857142857142857,
+  "heuristic": {
+    "n": 112,
+    "plate_accuracy": 0.7232142857142857,
+    "cer": 0.17250324254215305,
+    "length_accuracy": 0.8214285714285714,
+    "top_confusions": [
+      [
+        "O->0",
+        3
+      ],
+      [
+        "3->J",
+        2
+      ],
+      [
+        "9->B",
+        2
+      ],
+      [
+        "0->O",
+        1
+      ],
+      [
+        "9->W",
+        1
+      ],
+      [
+        "9->D",
+        1
+      ],
+      [
+        "6->1",
+        1
+      ],
+      [
+        "A->B",
+        1
+      ],
+      [
+        "H->K",
+        1
+      ],
+      [
+        "G->X",
+        1
+      ]
+    ],
+    "error_sources": {
+      "ok": 81,
+      "segmentacja": 20,
+      "klasyfikacja": 10,
+      "noise": 1
+    }
+  },
+  "rerank": {
+    "n": 112,
+    "plate_accuracy": 0.7767857142857143,
+    "cer": 0.11284046692607004,
+    "length_accuracy": 0.8214285714285714,
+    "top_confusions": [
+      [
+        "O->0",
+        3
+      ],
+      [
+        "0->O",
+        1
+      ],
+      [
+        "D->0",
+        1
+      ],
+      [
+        "1->I",
+        1
+      ]
+    ],
+    "error_sources": {
+      "ok": 87,
+      "segmentacja": 20,
+      "klasyfikacja": 5
+    }
+  }
+}
