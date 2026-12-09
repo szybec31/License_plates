@@ -20,10 +20,10 @@
       "D->0": 1
     }
   },
-  "ms_per_plate_cpu": 114.1,
+  "ms_per_plate_cpu": 74.2,
   "rerank_weights": {
-    "alpha": 10.0,
-    "beta": 0.5,
+    "alpha": 30.0,
+    "beta": 2.0,
     "gamma": 0.5
   },
   "oracle_plate_accuracy": 0.7857142857142857,
@@ -83,9 +83,9 @@
   },
   "rerank": {
     "n": 112,
-    "plate_accuracy": 0.7767857142857143,
+    "plate_accuracy": 0.7678571428571429,
     "cer": 0.11284046692607004,
-    "length_accuracy": 0.8214285714285714,
+    "length_accuracy": 0.8125,
     "top_confusions": [
       [
         "O->0",
@@ -105,8 +105,8 @@
       ]
     ],
     "error_sources": {
-      "ok": 87,
-      "segmentacja": 20,
+      "ok": 86,
+      "segmentacja": 21,
       "klasyfikacja": 5
     }
   }

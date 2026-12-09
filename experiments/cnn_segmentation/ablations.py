@@ -9,6 +9,7 @@ Dodatkowo "final" trenowany z innymi ziarnami losowania - pokazuje, jak duży je
 rozrzut wyników przy samym innym losowaniu (różnice mniejsze od niego nie są istotne).
 
 Wynik: experiments/results/cnn/ablations.csv (+ wypisana tabela markdown).
+Istniejący checkpoint final.pt jest tylko oceniany - nigdy trenowany ponownie ani nadpisywany.
 
     python experiments/cnn_segmentation/ablations.py                 # wszystko (~1 h na CPU)
     python experiments/cnn_segmentation/ablations.py --only no_aug no_noise
@@ -54,7 +55,9 @@ def markdown_table(df: pd.DataFrame) -> str:
 
 def run(name: str, config: TrainConfig, skip_existing: bool) -> dict:
     checkpoint = CHECKPOINT_DIR / f"{name}.pt"
-    if skip_existing and checkpoint.exists():
+    # Istniejący model końcowy (final.pt) nigdy nie jest trenowany ponownie - dotyczą go
+    # wagi rerank w predict.py, wyniki testowe i porównanie końcowe
+    if (skip_existing or name == "final") and checkpoint.exists():
         best = load_checkpoint(checkpoint)[1]["metrics"]
         print(f"[{name}] checkpoint istnieje - pomijam trening")
     else:

@@ -8,7 +8,7 @@ from tqdm import tqdm
 
 
 # Katalog ze zdjęciami tablic
-DATASET_DIR = Path("./dataset")
+DATASET_DIR = Path(__file__).resolve().parents[1] / "dataset"
 
 # Obsługiwane formaty
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}

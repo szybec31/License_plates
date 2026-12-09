@@ -9,10 +9,10 @@ Każdy wariant to konfiguracja domyślna z train.py (32x128, tu pod nazwą "base
 w granicach szumu (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
 
 Wynik: experiments/results/crnn/ablations.csv (+ wypisana tabela).
-Checkpointy wariantów: experiments/checkpoints/crnn/<nazwa>.pt (model końcowy h48w192_e250.pt
-nie jest tu trenowany ani nadpisywany).
+Checkpointy wariantów: experiments/checkpoints/crnn/<nazwa>.pt. Model końcowy (h48w192_e250.pt)
+jest tylko oceniany - nigdy trenowany ponownie ani nadpisywany.
 
-    python experiments/crnn/ablations.py                         # wszystko (~1,5-2 h na CPU)
+    python experiments/crnn/ablations.py                         # wszystko (~3 h na CPU)
     python experiments/crnn/ablations.py --only base no_aug
     python experiments/crnn/ablations.py --skip-existing         # nie trenuj ponownie
 """
@@ -42,10 +42,18 @@ ABLATIONS = {
     "no_lstm":    ("bez BiLSTM (klasyfikator na kolumnach CNN)", replace(BASE, name="no_lstm", lstm_layers=0)),
     "lstm2":      ("2 warstwy BiLSTM", replace(BASE, name="lstm2", lstm_layers=2)),
     "pad":        ("margines 4% z lewej i prawej", replace(BASE, name="pad", pad=0.04)),
-    "w160":       ("wejście 32x160 + margines", replace(BASE, name="w160", img_width=160, pad=0.04)),
-    "w192":       ("wejście 32x192 + margines", replace(BASE, name="w192", img_width=192, pad=0.04)),
-    "h48w192":    ("wejście 48x192 + margines", replace(BASE, name="h48w192", img_height=48, img_width=192, pad=0.04)),
+    # Rozmiar wejścia - dłuższy limit epok (250), bo większe wejście później wychodzi z płaskowyżu CTC
+    "base_e250":    ("konfiguracja domyślna, 250 epok", replace(BASE, name="base_e250", epochs=250)),
+    "w160_e250":    ("wejście 32x160 + margines, 250 epok",
+                     replace(BASE, name="w160_e250", img_width=160, pad=0.04, epochs=250)),
+    "w192_e250":    ("wejście 32x192 + margines, 250 epok",
+                     replace(BASE, name="w192_e250", img_width=192, pad=0.04, epochs=250)),
+    "h48w192_e250": ("wejście 48x192 + margines, 250 epok (MODEL KOŃCOWY)",
+                     replace(BASE, name="h48w192_e250", img_height=48, img_width=192, pad=0.04, epochs=250)),
 }
+
+# Model końcowy - tylko ewaluacja, nigdy ponowny trening (wyniki testowe i porównanie końcowe go dotyczą)
+FINAL_MODEL = "h48w192_e250"
 
 
 def read_split(reader: CRNNReader, split: str) -> dict:
@@ -56,7 +64,10 @@ def read_split(reader: CRNNReader, split: str) -> dict:
 
 def run(name: str, config: TrainConfig, skip_existing: bool) -> dict:
     checkpoint = CHECKPOINT_DIR / f"{name}.pt"
-    if skip_existing and checkpoint.exists():
+    if name == FINAL_MODEL and not checkpoint.exists():
+        print(f"[{name}] brak checkpointu modelu końcowego - pomijam (odtworzenie: patrz README)")
+        return None
+    if (skip_existing or name == FINAL_MODEL) and checkpoint.exists():
         best = load_checkpoint(checkpoint)[1]["metrics"]
         print(f"[{name}] checkpoint istnieje - pomijam trening")
     else:
@@ -86,7 +97,9 @@ def main():
     rows = []
     for name in args.only or ABLATIONS:
         description, config = ABLATIONS[name]
-        rows.append({**run(name, config, args.skip_existing), "description": description})
+        row = run(name, config, args.skip_existing)
+        if row is not None:
+            rows.append({**row, "description": description})
 
     # Dopisanie do wcześniejszych wyników (--only nie kasuje pozostałych wierszy)
     table = pd.concat([previous[~previous["name"].isin([r["name"] for r in rows])] if len(previous) else previous,

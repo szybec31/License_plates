@@ -5,14 +5,14 @@
   "models": [
     {
       "model": "CNN + segmentacja (rerank)",
-      "plate_accuracy": 0.7767857142857143,
-      "ci95_low": 0.6912242655289212,
-      "ci95_high": 0.8439893364931502,
+      "plate_accuracy": 0.7678571428571429,
+      "ci95_low": 0.6815778816133659,
+      "ci95_high": 0.836370765504768,
       "cer": 0.11284046692607004,
-      "length_accuracy": 0.8214285714285714,
-      "acc_one_row": 0.83,
+      "length_accuracy": 0.8125,
+      "acc_one_row": 0.82,
       "acc_two_row": 0.3333333333333333,
-      "ms_per_plate_cpu": 66.0,
+      "ms_per_plate_cpu": 79.5,
       "parameters": 820933.0
     },
     {
@@ -24,7 +24,7 @@
       "length_accuracy": 0.9196428571428571,
       "acc_one_row": 0.84,
       "acc_two_row": 0.6666666666666666,
-      "ms_per_plate_cpu": 5.2,
+      "ms_per_plate_cpu": 7.0,
       "parameters": 809733.0
     },
     {
@@ -36,7 +36,7 @@
       "length_accuracy": 0.9910714285714286,
       "acc_one_row": 0.95,
       "acc_two_row": 0.8333333333333334,
-      "ms_per_plate_cpu": 2.1,
+      "ms_per_plate_cpu": 2.8,
       "parameters": null
     }
   ],
@@ -45,16 +45,16 @@
       "model_A": "CNN + segmentacja (rerank)",
       "model_B": "CRNN (h48w192_e250)",
       "only_A_correct": 8,
-      "only_B_correct": 13,
-      "p_value": 0.38331031799316406,
+      "only_B_correct": 14,
+      "p_value": 0.28627872467041016,
       "significant_0.05": false
     },
     {
       "model_A": "CNN + segmentacja (rerank)",
       "model_B": "fast-plate-ocr (cct-xs-v2-global-model)*",
       "only_A_correct": 2,
-      "only_B_correct": 20,
-      "p_value": 0.00012111663818359375,
+      "only_B_correct": 21,
+      "p_value": 6.604194641113281e-05,
       "significant_0.05": true
     },
     {

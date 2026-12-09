@@ -40,7 +40,10 @@ coverage.xml
 # =========================
 # Machine learning artifacts
 # =========================
-checkpoints/
+experiments/checkpoints/**/*.pt
+# modele końcowe są w repozytorium (porównanie końcowe bez ponownego treningu)
+!experiments/checkpoints/cnn/final.pt
+!experiments/checkpoints/crnn/h48w192_e250.pt
 weights/
 models/*.pt
 models/*.pth

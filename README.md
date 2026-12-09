@@ -61,6 +61,38 @@ Frontend: http://localhost:5173
 - has_suffix - pole wykrywające obrazy o tym samym numerze tablicy (0 - brak).
 - label - numer tablicy rejestracyjnej odczytanej z nazwy pliku.
 
+W dalszych etapach wczytywanie danych przejął wspólny moduł `experiments/common/data.py` (lista obrazów, etykiety, podział train/val/test), a metryki - `experiments/common/metrics.py`.
+
+### Przygotowanie danych (wspólne dla wszystkich modeli)
+
+Wszystkie komendy uruchamiamy z katalogu głównego repozytorium.
+
+```powershell
+python -m pip install -r requirements-ml.txt
+python experiments/audit_dataset.py    # analiza zbioru -> experiments/results/audit/
+python experiments/make_split.py       # stały podział po etykiecie -> experiments/splits/
+```
+
+### Model 1 - CNN z segmentacją, katalog `experiments/cnn_segmentation/`
+
+Segmentacja tablicy na znaki klasycznymi metodami OpenCV (`segment.py`, 16 wariantów binaryzacji), a następnie klasyfikacja każdego wycinka 32x32 małą siecią konwolucyjną (36 znaków + klasa `noise`). Tryb `rerank` wybiera wariant segmentacji, dla którego sieć jest najbardziej pewna; wagi ALPHA / BETA / GAMMA w `predict.py` dobrano na val (`evaluate.py --tune`) dla checkpointu `final.pt`.
+
+```powershell
+python experiments/cnn_segmentation/evaluate_segmentation.py --split val     # opcjonalnie: ocena samej segmentacji
+python experiments/cnn_segmentation/build_chars.py                           # wycinki znaków (słaba etykietyzacja)
+python experiments/cnn_segmentation/train.py --name round0
+python experiments/cnn_segmentation/align_chars.py --checkpoint experiments/checkpoints/cnn/round0.pt
+python experiments/cnn_segmentation/train.py --name round1 --data chars_aligned
+python experiments/cnn_segmentation/align_chars.py --checkpoint experiments/checkpoints/cnn/round1.pt
+python experiments/cnn_segmentation/train.py --name final --data chars_aligned
+python experiments/cnn_segmentation/evaluate.py --split val --tune           # strojenie wag rerank (tylko val!)
+python experiments/cnn_segmentation/evaluate.py --split test
+python experiments/cnn_segmentation/predict.py dataset/0310CRG.png --show
+```
+- Po `--tune` najlepsze wagi trzeba wpisać ręcznie jako `DEFAULT_ALPHA / DEFAULT_BETA / DEFAULT_GAMMA` w `predict.py` (obecne: 30 / 2 / 0,5 - dobrane dla obecnego `final.pt`). Każdy ponowny trening `final` wymaga ponownego strojenia.
+- Wyniki: `experiments/results/cnn/final/` (`summary_<split>.json`, `pipeline_<split>.csv`, `errors_<split>.png`, `confusion_<split>.png`, `tune_rerank_val.csv`).
+- Ablacje (~1 h na CPU): `python experiments/cnn_segmentation/ablations.py` -> `experiments/results/cnn/ablations.csv`. Istniejący `final.pt` jest w nich tylko oceniany, nigdy nadpisywany.
+
 ### Model odniesienia - fast-plate-ocr bez uczenia, katalog `experiments/pretrained_ocr/`
 
 Gotowy OCR tablic rejestracyjnych [fast-plate-ocr](https://github.com/ankandrew/fast-plate-ocr) z modelami wytrenowanymi przez autora biblioteki na dużych zbiorach tablic z wielu krajów, użyty bez żadnego uczenia na naszych danych. Model dostaje cały obraz tablicy i od razu zwraca tekst (stała liczba pozycji ze znakiem wypełnienia, bez segmentacji); modele "global" rozpoznają też kraj. Wejście przygotowuje sama biblioteka według konfiguracji modelu, wynik jest tylko ograniczany do alfabetu etykiet. Porównywane są cztery modele (`cct-s-v2-global-model` - domyślny zalecany przez autora, `cct-xs-v2-global-model`, `global-plates-mobile-vit-v2-model`, `european-plates-mobile-vit-v2-model`); model wybieramy na val.
@@ -105,15 +137,15 @@ python experiments/crnn/train.py
 - `experiments/checkpoints/crnn/default.pt` - najlepsza epoka tego treningu (poza gitem),
 - `experiments/results/crnn/default/history.csv`, `training_curves.png` - przebieg treningu.
 
-To konfiguracja domyślna 32x128 (nazwa `default`). Model końcowy (48x192) - patrz "Model końcowy CRNN" niżej. Pierwszy wytrenowany model 32x128 z początku eksperymentów leży w `checkpoints/crnn/first_32x128.pt` i `results/crnn/first_32x128/` (tylko historycznie, nie jest nigdzie używany).
+To konfiguracja domyślna 32x128 (nazwa `default`). Model końcowy (48x192) - patrz "Model końcowy CRNN" niżej.
 
 Przez pierwsze ~30-40 epok strata stoi w miejscu, a dokładność wynosi 0 (typowy "płaskowyż" CTC, sieć przewiduje same puste symbole) - to normalne, early stopping nie działa przed epoką `--min-epochs` (60). Dokładność "train" w logu liczona jest z augmentacją i dropoutem, więc jest zaniżona; dokładność na czystych obrazach treningowych daje `evaluate.py --split train`.
 
 Każdy parametr konfiguracji można zmienić z linii poleceń (`--nazwa-parametru`, dla wartości logicznych `--no-...`), np.:
 
 ```powershell
-python experiments/crnn/train.py --name w192 --img-width 192 --pad 0.04
-python experiments/crnn/train.py --name no_aug --no-augment
+python experiments/crnn/train.py --name test_w160 --img-width 160 --pad 0.04
+python experiments/crnn/train.py --name test_no_aug --no-augment
 ```
 Najważniejsze parametry: `--img-height` (wielokrotność 16) i `--img-width` (wielokrotność 4) - rozmiar wejścia, `--pad` - margines z lewej i prawej przed skalowaniem, `--width` - liczba kanałów CNN, `--lstm-hidden`, `--lstm-layers` (0 = bez BiLSTM), `--epochs`, `--patience`, `--seed`. Rozmiar wejścia zapisywany jest w checkpoincie, więc ewaluacja i odczyt dopasowują się automatycznie.
 
@@ -131,14 +163,14 @@ Dla innego modelu: `--checkpoint experiments/checkpoints/crnn/<nazwa>.pt`. Wynik
 
 Jeżeli istnieje `experiments/results/cnn/final/summary_<split>.json` (`cnn_segmentation/evaluate.py`), wypisywana jest tabela z wynikami obu modeli obok siebie.
 
-**4. Ablacje** (~1,5-2 h na CPU)
+**4. Ablacje** (~3 h na CPU)
 
 ```powershell
 python experiments/crnn/ablations.py
 python experiments/crnn/ablations.py --only base no_aug     # wybrane warianty
-python experiments/crnn/ablations.py --skip-existing        # bez ponownego treningu
+python experiments/crnn/ablations.py --skip-existing        # bez ponownego treningu (tylko ocena)
 ```
-Każdy wariant to konfiguracja domyślna (32x128) z jedną zmianą; wariant bazowy nazywa się `base`, a model końcowy `h48w192_e250.pt` nie jest tu trenowany ani nadpisywany. Dla każdego liczone są metryki na val i dokładność na czystym zbiorze train. Wynik: `experiments/results/crnn/ablations.csv`. Warianty `base_seed1` / `base_seed2` pokazują rozrzut wyników przy samej zmianie ziarna - mniejsze różnice między wariantami nie są istotne (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
+Każdy wariant to konfiguracja domyślna (32x128) z jedną zmianą; wariant bazowy nazywa się `base`. Warianty rozmiaru wejścia (`base_e250`, `w160_e250`, `w192_e250`, `h48w192_e250`) mają limit 250 epok, bo większe wejście później wychodzi z płaskowyżu CTC. `h48w192_e250` to model końcowy - jest tylko oceniany, nigdy trenowany ponownie ani nadpisywany. Dla każdego liczone są metryki na val i dokładność na czystym zbiorze train. Wynik: `experiments/results/crnn/ablations.csv`. Warianty `base_seed1` / `base_seed2` pokazują rozrzut wyników przy samej zmianie ziarna - mniejsze różnice między wariantami nie są istotne (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
 
 **5. Odczyt pojedynczego obrazu**
 

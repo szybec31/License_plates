@@ -1,0 +1,138 @@
+{
+  "checkpoint": "C:\\Politechnika\\Python_project\\License_plate\\experiments\\checkpoints\\cnn\\final.pt",
+  "split": "val",
+  "parameters": 820933,
+  "classifier": {
+    "crops": 661,
+    "accuracy_all": 0.8986384266263238,
+    "accuracy_chars": 0.8910034602076125,
+    "noise_recall": 0.9518072289156626,
+    "top_confusions": {
+      "O->0": 5,
+      "3->J": 2,
+      "8->W": 2,
+      "1->noise": 2,
+      "2->Z": 1,
+      "G->U": 1,
+      "A->I": 1,
+      "Z->A": 1,
+      "9->Z": 1,
+      "8->B": 1
+    }
+  },
+  "ms_per_plate_cpu": 82.9,
+  "rerank_weights": {
+    "alpha": 30.0,
+    "beta": 2.0,
+    "gamma": 0.5
+  },
+  "oracle_plate_accuracy": 0.7264150943396226,
+  "heuristic": {
+    "n": 106,
+    "plate_accuracy": 0.6792452830188679,
+    "cer": 0.15961800818553887,
+    "length_accuracy": 0.8018867924528302,
+    "top_confusions": [
+      [
+        "O->0",
+        5
+      ],
+      [
+        "3->J",
+        2
+      ],
+      [
+        "2->Z",
+        1
+      ],
+      [
+        "G->U",
+        1
+      ],
+      [
+        "A->I",
+        1
+      ],
+      [
+        "Z->A",
+        1
+      ],
+      [
+        "9->Z",
+        1
+      ],
+      [
+        "8->B",
+        1
+      ],
+      [
+        "1->2",
+        1
+      ],
+      [
+        "6->9",
+        1
+      ]
+    ],
+    "error_sources": {
+      "ok": 72,
+      "segmentacja": 16,
+      "klasyfikacja": 13,
+      "noise": 5
+    }
+  },
+  "rerank": {
+    "n": 106,
+    "plate_accuracy": 0.7264150943396226,
+    "cer": 0.10504774897680765,
+    "length_accuracy": 0.8301886792452831,
+    "top_confusions": [
+      [
+        "O->0",
+        5
+      ],
+      [
+        "3->J",
+        2
+      ],
+      [
+        "2->Z",
+        1
+      ],
+      [
+        "G->U",
+        1
+      ],
+      [
+        "1->2",
+        1
+      ],
+      [
+        "6->9",
+        1
+      ],
+      [
+        "9->6",
+        1
+      ],
+      [
+        "1->3",
+        1
+      ],
+      [
+        "3->Z",
+        1
+      ],
+      [
+        "Z->N",
+        1
+      ]
+    ],
+    "error_sources": {
+      "ok": 77,
+      "segmentacja": 17,
+      "klasyfikacja": 11,
+      "noise": 1
+    }
+  }
+}

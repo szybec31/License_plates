@@ -44,8 +44,10 @@ from cnn_segmentation.segment import Box, Segmentation, crop_characters, segment
 DEFAULT_CHECKPOINT = ROOT_DIR / "experiments" / "checkpoints" / "cnn" / "final.pt"
 
 # Wagi trybu "rerank" - dobrane przeszukiwaniem siatki na zbiorze walidacyjnym (evaluate.py --tune)
-DEFAULT_ALPHA = 10.0
-DEFAULT_BETA = 0.5
+# dla checkpointu cnn/final.pt: najwyższa dokładność tablic, przy remisie niższy CER
+# (wynik strojenia: experiments/results/cnn/final/tune_rerank_val.csv)
+DEFAULT_ALPHA = 30.0
+DEFAULT_BETA = 2.0
 DEFAULT_GAMMA = 0.5
 
 
