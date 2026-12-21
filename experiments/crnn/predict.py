@@ -17,14 +17,14 @@ import cv2
 import numpy as np
 import torch
 
-from common.data import ROOT_DIR
+from common.data import CHECKPOINTS_DIR
 from crnn.dataset import build_transforms, preprocess
 from crnn.model import greedy_decode, load_checkpoint
 
 
-# Model końcowy wybrany na val (najwyższa dokładność tablic, przy remisie niższy CER, potem wyższa
-# średnia z 10 ostatnich epok): wejście 48x192, margines 4%, 250 epok - wariant h48w192_e250
-DEFAULT_CHECKPOINT = ROOT_DIR / "experiments" / "checkpoints" / "crnn" / "h48w192_e250.pt"
+# Model do odczytu pojedynczych obrazów: wejście 48x192, margines 4%. Ziarno 42 ustalone z góry
+# (nie najlepsze z pięciu). Powstaje w ablations.py. Po wyborze innego wariantu na val zmień nazwę.
+DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "crnn" / "h48w192_seed42.pt"
 
 
 class CRNNReader:

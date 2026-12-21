@@ -35,17 +35,17 @@ import cv2
 import numpy as np
 import torch
 
-from common.data import ROOT_DIR
+from common.data import CHECKPOINTS_DIR
 from cnn_segmentation.build_chars import CROP_SIZE, NOISE
 from cnn_segmentation.model import load_checkpoint
 from cnn_segmentation.segment import Box, Segmentation, crop_characters, segment_variants
 
 
-DEFAULT_CHECKPOINT = ROOT_DIR / "experiments" / "checkpoints" / "cnn" / "final.pt"
+# Wariant base z ablations.py, ziarno 42 ustalone z góry (nie najlepsze z pięciu)
+DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "cnn" / "base_seed42.pt"
 
-# Wagi trybu "rerank" - dobrane przeszukiwaniem siatki na zbiorze walidacyjnym (evaluate.py --tune)
-# dla checkpointu cnn/final.pt: najwyższa dokładność tablic, przy remisie niższy CER
-# (wynik strojenia: experiments/results/cnn/final/tune_rerank_val.csv)
+# Zapasowe wagi trybu "rerank" - tylko dla checkpointu bez własnych wag. Normalnie wagi dobrane na val
+# są zapisane w checkpoincie (ablations.py albo evaluate.py --split val --tune).
 DEFAULT_ALPHA = 30.0
 DEFAULT_BETA = 2.0
 DEFAULT_GAMMA = 0.5
@@ -116,12 +116,17 @@ def to_tensor(crops: list[np.ndarray]) -> torch.Tensor:
 
 class PlateReader:
     def __init__(self, checkpoint: Path = DEFAULT_CHECKPOINT, device: str | None = None,
-                 mode: str = "rerank", alpha: float = DEFAULT_ALPHA, beta: float = DEFAULT_BETA,
-                 gamma: float = DEFAULT_GAMMA):
+                 mode: str = "rerank", alpha: float | None = None, beta: float | None = None,
+                 gamma: float | None = None):
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.model, info = load_checkpoint(Path(checkpoint), self.device)
         self.classes = info["classes"]
-        self.mode, self.alpha, self.beta, self.gamma = mode, alpha, beta, gamma
+        # Wagi: podane jawnie > zapisane w checkpoincie > domyślne
+        saved = info.get("rerank_weights", {})
+        self.mode = mode
+        self.alpha = alpha if alpha is not None else saved.get("alpha", DEFAULT_ALPHA)
+        self.beta = beta if beta is not None else saved.get("beta", DEFAULT_BETA)
+        self.gamma = gamma if gamma is not None else saved.get("gamma", DEFAULT_GAMMA)
 
     @torch.no_grad()
     def classify(self, crops: list[np.ndarray]) -> np.ndarray:

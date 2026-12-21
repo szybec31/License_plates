@@ -57,9 +57,10 @@ wandb/
 mlruns/
 
 # Dataset files (may be large or sensitive)
-data/
-dataset/
-datasets/
+/experiments/data/
+/dataset/
+/dataset_old/
+/datasets/
 
 # =========================
 # Node.js / React

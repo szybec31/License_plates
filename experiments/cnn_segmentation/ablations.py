@@ -1,115 +1,132 @@
-"""Ablacje CNN z segmentacją (etap 3): co daje każdy element konfiguracji.
+"""Ablacje i eksperymenty CNN z segmentacją na wielu ziarnach (średnia ± odchylenie standardowe).
 
-Każdy wariant to konfiguracja "final" z JEDNĄ zmianą. Dla każdego:
-1. trening (train.py) na tych samych danych,
-2. dokładność na wycinkach walidacyjnych (chars_aligned/val),
-3. cały pipeline na wszystkich tablicach val - tryb heuristic i rerank (wagi z predict.py).
+Dla każdego ziarna powtarzany jest CAŁY proces: round0 -> uzgodnienie etykiet -> round1 -> uzgodnienie ->
+warianty. Każdy wariant różni się JEDNĄ zmianą od "base". Dla każdego przebiegu:
+1. trening (train.py),
+2. dokładność znaków na wspólnym dla ziarna zbiorze wycinków val po uzgodnieniu etykiet,
+3. strojenie wag rerank na val - osobno dla każdego przebiegu; wagi trafiają do checkpointu,
+4. cały pipeline na wszystkich tablicach val: tryb heuristic, rerank oraz wyrocznia.
 
-Dodatkowo "final" trenowany z innymi ziarnami losowania - pokazuje, jak duży jest
-rozrzut wyników przy samym innym losowaniu (różnice mniejsze od niego nie są istotne).
+Porównanie kolumn heuristic i rerank to jednocześnie ablacja wyboru wariantu segmentacji przez sieć.
+Dokładność rerank na val jest lekko optymistyczna (wagi strojone na val), jednakowo dla każdego wariantu.
+Zbiór testowy NIE jest tu używany - służy do niego final_comparison.py.
 
-Wynik: experiments/results/cnn/ablations.csv (+ wypisana tabela markdown).
-Istniejący checkpoint final.pt jest tylko oceniany - nigdy trenowany ponownie ani nadpisywany.
-
-    python experiments/cnn_segmentation/ablations.py                 # wszystko (~1 h na CPU)
-    python experiments/cnn_segmentation/ablations.py --only no_aug no_noise
-    python experiments/cnn_segmentation/ablations.py --skip-existing # nie trenuj ponownie
+    python experiments/cnn_segmentation/ablations.py --dataset dataset                     # wszystko, 5 ziaren
+    python experiments/cnn_segmentation/ablations.py --dataset dataset --only base no_aug
+    python experiments/cnn_segmentation/ablations.py --dataset dataset_old --group ablation
+    python experiments/cnn_segmentation/ablations.py --dataset dataset --smoke             # szybka próba działania
 """
-import argparse
+import json
 import sys
 from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import pandas as pd
-import torch
+import numpy as np
 
-from cnn_segmentation.evaluate import evaluate_pipeline, oracle_accuracy, read_all_variants
-from cnn_segmentation.model import load_checkpoint
-from cnn_segmentation.predict import DEFAULT_ALPHA, DEFAULT_BETA, DEFAULT_GAMMA, PlateReader
-from cnn_segmentation.train import CHECKPOINT_DIR, CNN_RESULTS_DIR, TrainConfig, train
+from common.data import RESULTS_DIR
+from common.experiments import SMOKE_EPOCHS, Variant, data_fingerprint, parse_args, run_all, run_name
+from cnn_segmentation.align_chars import align_split
+from cnn_segmentation.build_chars import CHARS_DIR, NOISE, ensure_chars
+from cnn_segmentation.dataset import CharDataset
+from cnn_segmentation.evaluate import evaluate_pipeline, oracle_accuracy, read_all_variants, tune_rerank
+from cnn_segmentation.model import save_rerank_weights
+from cnn_segmentation.predict import PlateReader
+from cnn_segmentation.train import CHECKPOINT_DIR, TrainConfig, predict_dataset, train
 
 
-FINAL = TrainConfig(name="final", data="chars_aligned")
+ALIGNED = "chars_aligned"             # zamieniane na katalog danego ziarna (chars_aligned_seed<k>)
+BASE = TrainConfig(data=ALIGNED)
 
-ABLATIONS = {
-    "final":           ("konfiguracja końcowa", FINAL),
-    "final_seed1":     ("inne ziarno losowania (1)", replace(FINAL, name="final_seed1", seed=1)),
-    "final_seed2":     ("inne ziarno losowania (2)", replace(FINAL, name="final_seed2", seed=2)),
-    "weak_labels":     ("dane z etapu 2 (bez uzgadniania etykiet)", replace(FINAL, name="weak_labels", data="chars")),
-    "no_aug":          ("bez augmentacji", replace(FINAL, name="no_aug", augment=False)),
-    "no_noise":        ("bez klasy noise (36 klas)", replace(FINAL, name="no_noise", with_noise=False)),
-    "balance_none":    ("bez ważenia klas", replace(FINAL, name="balance_none", balancing="none")),
-    "balance_sampler": ("WeightedRandomSampler zamiast wag", replace(FINAL, name="balance_sampler", balancing="sampler")),
-    "blocks2":         ("2 bloki konwolucyjne zamiast 3", replace(FINAL, name="blocks2", blocks=2)),
-    "width16":         ("węższa sieć (16-32-64 kanały)", replace(FINAL, name="width16", width=16)),
+VARIANTS = {
+    "base":            Variant("base", "konfiguracja odniesienia (uzgodnione etykiety, augmentacja, noise, wagi klas)", BASE),
+    # ablacje - usunięty element
+    "weak_labels":     Variant("ablation", "bez uzgadniania etykiet znaków", replace(BASE, data="chars")),
+    "no_aug":          Variant("ablation", "bez augmentacji", replace(BASE, augment=False)),
+    "no_noise":        Variant("ablation", "bez klasy noise (36 klas)", replace(BASE, with_noise=False)),
+    "balance_none":    Variant("ablation", "bez ważenia klas", replace(BASE, balancing="none")),
+    "no_dropout":      Variant("ablation", "bez dropoutu", replace(BASE, dropout=0.0)),
+    "no_smoothing":    Variant("ablation", "bez label smoothing", replace(BASE, label_smoothing=0.0)),
+    # eksperymenty - inne rozwiązanie / parametr
+    "balance_sampler": Variant("experiment", "WeightedRandomSampler zamiast wag klas", replace(BASE, balancing="sampler")),
+    "blocks2":         Variant("experiment", "2 bloki konwolucyjne zamiast 3", replace(BASE, blocks=2)),
+    "width16":         Variant("experiment", "węższa sieć (16-32-64 kanały)", replace(BASE, width=16)),
 }
 
-
-def markdown_table(df: pd.DataFrame) -> str:
-    lines = ["| " + " | ".join(df.columns) + " |", "|" + "---|" * len(df.columns)]
-    lines += ["| " + " | ".join(str(v) for v in row) + " |" for row in df.itertuples(index=False)]
-    return "\n".join(lines)
+METRICS = ["rerank_plate_acc", "rerank_plate_acc_o0i1", "rerank_cer", "heuristic_plate_acc", "heuristic_cer",
+           "oracle_plate_acc", "val_char_acc"]
 
 
-def run(name: str, config: TrainConfig, skip_existing: bool) -> dict:
-    checkpoint = CHECKPOINT_DIR / f"{name}.pt"
-    # Istniejący model końcowy (final.pt) nigdy nie jest trenowany ponownie - dotyczą go
-    # wagi rerank w predict.py, wyniki testowe i porównanie końcowe
-    if (skip_existing or name == "final") and checkpoint.exists():
-        best = load_checkpoint(checkpoint)[1]["metrics"]
-        print(f"[{name}] checkpoint istnieje - pomijam trening")
-    else:
-        best = train(config, verbose=False)
+def aligned_name(seed: int, smoke: bool) -> str:
+    return run_name(ALIGNED, seed, smoke)
 
+
+def adapt(config: TrainConfig, smoke: bool) -> TrainConfig:
+    return replace(config, data=aligned_name(config.seed, smoke)) if config.data == ALIGNED else config
+
+
+def prepare_seed(seed: int, smoke: bool, force: bool):
+    """Pętla uzgadniania etykiet dla jednego ziarna: chars -> round0 -> round1 -> chars_aligned_seed<k>."""
+    ensure_chars()
+    target = CHARS_DIR.parent / aligned_name(seed, smoke)
+    marker = target / "done.json"
+    expected = {"fingerprint": data_fingerprint()}
+    if marker.exists() and json.loads(marker.read_text(encoding="utf-8")) == expected and not force:
+        return
+    marker.unlink(missing_ok=True)
+
+    # W próbie działania sieć po 2 epokach jest niepewna - bez progu, żeby nie odrzucić wszystkich tablic
+    min_prob = 1e-9 if smoke else 0.3
+    data = "chars"
+    for step in ("round0", "round1"):
+        config = TrainConfig(name=run_name(step, seed, smoke), data=data, seed=seed)
+        if smoke:
+            config = replace(config, epochs=SMOKE_EPOCHS)
+        print(f"  przygotowanie ziarna {seed}: {config.name}", flush=True)
+        train(config, verbose=False)
+
+        out_dir = target if step == "round1" else CHARS_DIR.parent / run_name("chars_round0", seed, smoke)
+        reader = PlateReader(CHECKPOINT_DIR / f"{config.name}.pt", device="cpu")
+        for split in ("train", "val"):
+            align_split(reader, split, min_prob, 1, aligned_dir=out_dir,
+                        review_dir=RESULTS_DIR / "cnn" / "alignment" / config.name)
+        data = out_dir.name
+    marker.write_text(json.dumps(expected), encoding="utf-8")
+
+
+def char_accuracy(reader: PlateReader, chars_dir: Path) -> float:
+    """Dokładność na wycinkach znaków val (bez klasy noise)."""
+    ds = CharDataset("val", train=False, with_noise=NOISE in reader.classes, chars_dir=chars_dir)
+    pred = predict_dataset(reader.model, ds, reader.device).argmax(1)
+    is_char = np.array([reader.classes[t] != NOISE for t in ds.targets])
+    return float((pred[is_char] == ds.targets[is_char]).mean())
+
+
+def run_one(config: TrainConfig) -> dict:
+    best = train(config, verbose=False)
+    checkpoint = CHECKPOINT_DIR / f"{config.name}.pt"
     reader = PlateReader(checkpoint, device="cpu")
     samples, readings, _ = read_all_variants(reader, "val")
     labels = samples["label"].tolist()
-    row = {"name": name, "val_char_acc": best["val_char_acc"], "best_epoch": best["epoch"],
-           "parameters": sum(p.numel() for p in reader.model.parameters()),
-           "train_time_s": best.get("train_time_s")}
-    for mode in ["heuristic", "rerank"]:
-        metrics, _ = evaluate_pipeline(samples, readings, labels, mode, DEFAULT_ALPHA, DEFAULT_BETA, DEFAULT_GAMMA)
+
+    alpha, beta, gamma, _ = tune_rerank(readings, labels, verbose=False)
+    save_rerank_weights(checkpoint, alpha, beta, gamma)
+
+    row = {}
+    for mode in ("heuristic", "rerank"):
+        metrics, _ = evaluate_pipeline(samples, readings, labels, mode, alpha, beta, gamma)
         row[f"{mode}_plate_acc"] = metrics["plate_accuracy"]
+        row[f"{mode}_plate_acc_o0i1"] = metrics["plate_accuracy_o0i1"]
         row[f"{mode}_cer"] = metrics["cer"]
-    row["oracle_plate_acc"] = oracle_accuracy(readings, labels)
-    print(f"[{name}] znaki {row['val_char_acc']:.2%} | tablice heuristic {row['heuristic_plate_acc']:.2%} "
-          f"rerank {row['rerank_plate_acc']:.2%} (CER {row['rerank_cer']:.3f})")
+    smoke = config.name.startswith("smoke_")
+    row.update({"oracle_plate_acc": oracle_accuracy(readings, labels),
+                "val_char_acc": char_accuracy(reader, CHARS_DIR.parent / aligned_name(config.seed, smoke)),
+                "alpha": alpha, "beta": beta, "gamma": gamma, "best_epoch": best["epoch"],
+                "parameters": best["parameters"], "train_time_s": best["train_time_s"]})
     return row
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Ablacje CNN z segmentacją")
-    parser.add_argument("--only", nargs="+", choices=list(ABLATIONS))
-    parser.add_argument("--skip-existing", action="store_true")
-    args = parser.parse_args()
-    torch.set_num_threads(max(1, torch.get_num_threads()))
-
-    path = CNN_RESULTS_DIR / "ablations.csv"
-    previous = pd.read_csv(path) if path.exists() else pd.DataFrame()
-    rows = []
-    for name in args.only or ABLATIONS:
-        description, config = ABLATIONS[name]
-        row = run(name, config, args.skip_existing)
-        row["description"] = description
-        rows.append(row)
-
-    table = pd.DataFrame(rows)
-    if not previous.empty:   # dopisz / nadpisz wiersze, zachowując wcześniejsze wyniki
-        table = pd.concat([previous[~previous["name"].isin(table["name"])], table])
-    order = {n: i for i, n in enumerate(ABLATIONS)}
-    table = table.sort_values("name", key=lambda s: s.map(order)).reset_index(drop=True)
-    table.to_csv(path, index=False)
-
-    show = table[["name", "description", "val_char_acc", "heuristic_plate_acc", "rerank_plate_acc",
-                  "rerank_cer", "oracle_plate_acc", "parameters"]].copy()
-    for col in ["val_char_acc", "heuristic_plate_acc", "rerank_plate_acc", "oracle_plate_acc"]:
-        show[col] = (show[col] * 100).round(1)
-    show["rerank_cer"] = show["rerank_cer"].round(3)
-    print("\n" + markdown_table(show))
-    print(f"\nZapisano: {path}")
-
-
 if __name__ == "__main__":
-    main()
+    run_all("cnn", VARIANTS, parse_args("Ablacje i eksperymenty CNN z segmentacją", VARIANTS), CHECKPOINT_DIR,
+            run_one, METRICS, main_metric="rerank_plate_acc", adapt=adapt, prepare_seed=prepare_seed)

@@ -4,7 +4,7 @@ import cv2
 import pandas as pd
 from tqdm import tqdm
 
-DATASET_DIR = Path(__file__).resolve().parents[1] / "dataset"
+from common.data import DATASET_DIR
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 def load_dataset(dataset_dir: Path) -> pd.DataFrame:

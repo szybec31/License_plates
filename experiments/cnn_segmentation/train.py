@@ -4,14 +4,16 @@ Dane: wycinki z build_chars.py (data/chars/chars_train.csv / chars_val.csv) prze
 Kryterium early stoppingu: dokładność na znakach walidacyjnych (bez klasy noise).
 
 Wyniki:
-- experiments/checkpoints/cnn/<nazwa>.pt                  - najlepszy model (poza gitem),
-- experiments/results/cnn/<nazwa>/history.csv             - przebieg treningu epoka po epoce,
-- experiments/results/cnn/<nazwa>/training_curves.png     - wykresy loss / accuracy,
-- experiments/results/cnn/<nazwa>/hardest_train.png       - wycinki treningowe z największą stratą
+- experiments/checkpoints/<zbiór>/cnn/<nazwa>.pt          - najlepszy model (poza gitem),
+- experiments/results/<zbiór>/cnn/<nazwa>/history.csv     - przebieg treningu epoka po epoce,
+- experiments/results/<zbiór>/cnn/<nazwa>/training_curves.png - wykresy loss / accuracy,
+- experiments/results/<zbiór>/cnn/<nazwa>/hardest_train.png - wycinki treningowe z największą stratą
                                                             (kandydaci na złe etykiety).
 
+To pojedynczy trening do prób. Eksperymenty na wielu ziarnach uruchamia ablations.py.
+
 Przykłady:
-    python experiments/cnn_segmentation/train.py
+    python experiments/cnn_segmentation/train.py --dataset dataset
     python experiments/cnn_segmentation/train.py --name no_aug --no-augment
 """
 import argparse
@@ -33,22 +35,22 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from common.data import RESULTS_DIR, ROOT_DIR
+from common.data import CHECKPOINTS_DIR, RESULTS_DIR
 from cnn_segmentation.build_chars import CHARS_DIR, NOISE
 from cnn_segmentation.dataset import CharDataset
 from cnn_segmentation.model import build_model, count_parameters, save_checkpoint
 
 
-CHECKPOINT_DIR = ROOT_DIR / "experiments" / "checkpoints" / "cnn"
+CHECKPOINT_DIR = CHECKPOINTS_DIR / "cnn"
 CNN_RESULTS_DIR = RESULTS_DIR / "cnn"
 
 
 @dataclass
 class TrainConfig:
-    name: str = "baseline"
+    name: str = "default"
     # dane
-    data: str = "chars"                # katalog w experiments/data/: chars (build_chars.py)
-                                       # albo chars_aligned (align_chars.py)
+    data: str = "chars"                # katalog w experiments/data/<zbiór>/: chars (build_chars.py)
+                                       # albo chars_aligned_seed<k> (ablations.py)
     augment: bool = True               # augmentacja z dataset.py
     with_noise: bool = True            # 37. klasa "noise" (nie-znak)
     balancing: str = "weights"         # weights (ważona strata) | sampler (WeightedRandomSampler) | none

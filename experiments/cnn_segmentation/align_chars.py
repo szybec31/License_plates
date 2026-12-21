@@ -21,15 +21,14 @@ jako średnia geometryczna prawdopodobieństw). Efekty:
 - więcej tablic (wariant nie musi być tym wybranym przez heurystykę - wyrocznia segmentacji to 89%),
 - mniej złych etykiet (przesunięte przypisanie ma bardzo niskie dopasowanie i przegrywa / odpada).
 
-Wynik w tym samym formacie co build_chars.py: experiments/data/chars_aligned/
-Podglądy: experiments/results/cnn/alignment/
+Wynik w tym samym formacie co build_chars.py.
 
-Typowe użycie (dwie rundy):
-    python experiments/cnn_segmentation/train.py --name round0                      # na chars
-    python experiments/cnn_segmentation/align_chars.py --checkpoint experiments/checkpoints/cnn/round0.pt
-    python experiments/cnn_segmentation/train.py --name round1 --data chars_aligned
-    python experiments/cnn_segmentation/align_chars.py --checkpoint experiments/checkpoints/cnn/round1.pt
-    python experiments/cnn_segmentation/train.py --name final --data chars_aligned
+Dwie rundy uzgadniania wykonuje automatycznie ablations.py, osobno dla każdego ziarna:
+    experiments/data/<zbiór>/chars_aligned_seed<k>/               - uzgodnione wycinki,
+    experiments/results/<zbiór>/cnn/alignment/round{0,1}_seed<k>/ - podglądy.
+
+Ręczne użycie (zapis do chars_aligned/):
+    python experiments/cnn_segmentation/align_chars.py --dataset dataset --checkpoint <checkpoint.pt>
 """
 import argparse
 import math
@@ -89,8 +88,9 @@ def label_fit(variant, label: str, class_to_idx: dict) -> tuple[float, list[int]
     return float(dp[m, n] / n - EXTRA_PENALTY * (m - n)), matched[::-1]
 
 
-def align_split(reader: PlateReader, split: str, min_prob: float, noise_per_plate: int) -> pd.DataFrame:
-    out_dir = ALIGNED_DIR / split
+def align_split(reader: PlateReader, split: str, min_prob: float, noise_per_plate: int,
+                aligned_dir: Path = ALIGNED_DIR, review_dir: Path = REVIEW_DIR) -> pd.DataFrame:
+    out_dir = aligned_dir / split
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("*.png"):
         old.unlink()
@@ -148,13 +148,13 @@ def align_split(reader: PlateReader, split: str, min_prob: float, noise_per_plat
                          "position": -1, "variant": best.segmentation.variant})
 
     df = pd.DataFrame(rows)
-    df.to_csv(ALIGNED_DIR / f"chars_{split}.csv", index=False)
+    df.to_csv(aligned_dir / f"chars_{split}.csv", index=False)
 
     plates = pd.DataFrame(plates)
-    REVIEW_DIR.mkdir(parents=True, exist_ok=True)
-    plates.to_csv(REVIEW_DIR / f"plates_{split}.csv", index=False)
+    review_dir.mkdir(parents=True, exist_ok=True)
+    plates.to_csv(review_dir / f"plates_{split}.csv", index=False)
     for status, cells in previews.items():
-        save_grid(cells, REVIEW_DIR / f"{status}_{split}.png")
+        save_grid(cells, review_dir / f"{status}_{split}.png")
 
     counts = plates["status"].value_counts()
     used_before = int(plates["used_in_stage2"].sum())

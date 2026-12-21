@@ -1,16 +1,15 @@
 """Ewaluacja CRNN (etap 4) metrykami z etapu 0 (common/metrics.py) na wybranym podziale.
 
-Wyniki: experiments/results/crnn/<nazwa checkpointu>/
+Wyniki: experiments/results/<zbiór>/crnn/<nazwa checkpointu>/
     predictions_<split>.csv - odczyt każdej tablicy (etykieta, predykcja, pewność, odległość edycyjna),
     summary_<split>.json    - metryki: dokładność tablic, CER, dokładność długości, pomyłki znaków,
     errors_<split>.png      - błędnie odczytane tablice (etykieta > predykcja).
 
-Jeśli istnieje experiments/results/cnn/final/summary_<split>.json (evaluate.py z etapu 3),
-wypisywane jest porównanie z CNN + segmentacją na tym samym podziale.
+Szczegóły jednego przebiegu (np. siatka błędów). Porównanie modeli: final_comparison.py.
 
 Przykłady:
-    python experiments/crnn/evaluate.py --split val
-    python experiments/crnn/evaluate.py --split test
+    python experiments/crnn/evaluate.py --dataset dataset --split val
+    python experiments/crnn/evaluate.py --checkpoint experiments/checkpoints/dataset/crnn/base_seed1.pt --split val
 """
 import argparse
 import json
@@ -24,7 +23,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from common.data import RESULTS_DIR, load_image, load_split
+from common.data import load_image, load_split
 from common.metrics import edit_distance, evaluate as evaluate_strings
 from crnn.model import count_parameters
 from crnn.predict import DEFAULT_CHECKPOINT, CRNNReader
@@ -51,28 +50,10 @@ def save_error_grid(table: pd.DataFrame, path: Path, cols: int = 4, cell_w: int 
     cv2.imwrite(str(path), grid)
 
 
-def compare_with_cnn(summary: dict, split: str):
-    cnn_path = RESULTS_DIR / "cnn" / "final" / f"summary_{split}.json"
-    if not cnn_path.exists():
-        print(f"\n(brak {cnn_path} - pomijam porównanie z CNN + segmentacją)")
-        return
-    cnn = json.loads(cnn_path.read_text(encoding="utf-8"))
-    rows = [
-        {"model": "CNN + segmentacja (heuristic)", **{k: cnn["heuristic"][k] for k in ("plate_accuracy", "cer", "length_accuracy")},
-         "parameters": cnn["parameters"], "ms_per_plate_cpu": cnn.get("ms_per_plate_cpu")},
-        {"model": "CNN + segmentacja (rerank)", **{k: cnn["rerank"][k] for k in ("plate_accuracy", "cer", "length_accuracy")},
-         "parameters": cnn["parameters"], "ms_per_plate_cpu": cnn.get("ms_per_plate_cpu")},
-        {"model": "CRNN (greedy CTC)", **{k: summary["metrics"][k] for k in ("plate_accuracy", "cer", "length_accuracy")},
-         "parameters": summary["parameters"], "ms_per_plate_cpu": summary["ms_per_plate_cpu"]},
-    ]
-    print(f"\n=== Porównanie na podziale {split} ===")
-    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4f}"))
-
-
 def main():
     parser = argparse.ArgumentParser(description="Ewaluacja CRNN")
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
-    parser.add_argument("--split", default="test", choices=["train", "val", "test"])
+    parser.add_argument("--split", default="val", choices=["train", "val", "test"])
     args = parser.parse_args()
 
     reader = CRNNReader(args.checkpoint, device="cpu")
@@ -118,7 +99,6 @@ def main():
           f"dokładność długości {metrics['length_accuracy']:.2%}")
     print(f"pomyłki: {metrics['top_confusions']}")
     print(f"czas: {ms_per_plate:.1f} ms na tablicę (CPU)")
-    compare_with_cnn(summary, args.split)
     print(f"\nWyniki: {out_dir}")
 
 
