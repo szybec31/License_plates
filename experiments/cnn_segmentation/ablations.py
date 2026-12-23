@@ -1,7 +1,8 @@
 """Ablacje i eksperymenty CNN z segmentacją na wielu ziarnach (średnia ± odchylenie standardowe).
 
 Dla każdego ziarna powtarzany jest CAŁY proces: round0 -> uzgodnienie etykiet -> round1 -> uzgodnienie ->
-warianty. Każdy wariant różni się JEDNĄ zmianą od "base". Dla każdego przebiegu:
+warianty. Każdy wariant różni się JEDNĄ zmianą od "base". Domyślnie uruchamiany jest zestaw podstawowy
+(base, weak_labels, no_aug, no_noise) na 3 ziarnach; pozostałe: --group all albo --only. Dla każdego przebiegu:
 1. trening (train.py),
 2. dokładność znaków na wspólnym dla ziarna zbiorze wycinków val po uzgodnieniu etykiet,
 3. strojenie wag rerank na val - osobno dla każdego przebiegu; wagi trafiają do checkpointu,
@@ -11,7 +12,8 @@ Porównanie kolumn heuristic i rerank to jednocześnie ablacja wyboru wariantu s
 Dokładność rerank na val jest lekko optymistyczna (wagi strojone na val), jednakowo dla każdego wariantu.
 Zbiór testowy NIE jest tu używany - służy do niego final_comparison.py.
 
-    python experiments/cnn_segmentation/ablations.py --dataset dataset                     # wszystko, 5 ziaren
+    python experiments/cnn_segmentation/ablations.py --dataset dataset                     # zestaw podstawowy, 3 ziarna
+    python experiments/cnn_segmentation/ablations.py --dataset dataset --group all         # wszystkie warianty
     python experiments/cnn_segmentation/ablations.py --dataset dataset --only base no_aug
     python experiments/cnn_segmentation/ablations.py --dataset dataset_old --group ablation
     python experiments/cnn_segmentation/ablations.py --dataset dataset --smoke             # szybka próba działania
@@ -42,9 +44,9 @@ BASE = TrainConfig(data=ALIGNED)
 VARIANTS = {
     "base":            Variant("base", "konfiguracja odniesienia (uzgodnione etykiety, augmentacja, noise, wagi klas)", BASE),
     # ablacje - usunięty element
-    "weak_labels":     Variant("ablation", "bez uzgadniania etykiet znaków", replace(BASE, data="chars")),
-    "no_aug":          Variant("ablation", "bez augmentacji", replace(BASE, augment=False)),
-    "no_noise":        Variant("ablation", "bez klasy noise (36 klas)", replace(BASE, with_noise=False)),
+    "weak_labels":     Variant("ablation", "bez uzgadniania etykiet znaków", replace(BASE, data="chars"), main=True),
+    "no_aug":          Variant("ablation", "bez augmentacji", replace(BASE, augment=False), main=True),
+    "no_noise":        Variant("ablation", "bez klasy noise (36 klas)", replace(BASE, with_noise=False), main=True),
     "balance_none":    Variant("ablation", "bez ważenia klas", replace(BASE, balancing="none")),
     "no_dropout":      Variant("ablation", "bez dropoutu", replace(BASE, dropout=0.0)),
     "no_smoothing":    Variant("ablation", "bez label smoothing", replace(BASE, label_smoothing=0.0)),

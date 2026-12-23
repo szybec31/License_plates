@@ -1,0 +1,39 @@
+{
+  "dataset": "dataset",
+  "fingerprint": "4061aa00abc48e3f",
+  "config": {
+    "name": "smoke_weak_labels_seed10",
+    "data": "chars",
+    "augment": true,
+    "with_noise": true,
+    "balancing": "weights",
+    "blocks": 3,
+    "width": 32,
+    "convs_per_block": 2,
+    "hidden": 256,
+    "dropout": 0.3,
+    "epochs": 2,
+    "batch_size": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "label_smoothing": 0.05,
+    "patience": 15,
+    "seed": 10
+  },
+  "metrics": {
+    "heuristic_plate_acc": 0.3106796116504854,
+    "heuristic_plate_acc_o0i1": 0.3592233009708738,
+    "heuristic_cer": 0.26227208976157085,
+    "rerank_plate_acc": 0.34951456310679613,
+    "rerank_plate_acc_o0i1": 0.39805825242718446,
+    "rerank_cer": 0.20757363253856942,
+    "oracle_plate_acc": 0.3592233009708738,
+    "val_char_acc": 0.8154761904761905,
+    "alpha": 10.0,
+    "beta": 0.25,
+    "gamma": 0.1,
+    "best_epoch": 2,
+    "parameters": 820933,
+    "train_time_s": 21.4
+  }
+}

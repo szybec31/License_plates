@@ -41,8 +41,8 @@ from cnn_segmentation.model import load_checkpoint
 from cnn_segmentation.segment import Box, Segmentation, crop_characters, segment_variants
 
 
-# Wariant base z ablations.py, ziarno 42 ustalone z góry (nie najlepsze z pięciu)
-DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "cnn" / "base_seed42.pt"
+# Wariant base z ablations.py, pierwsze ziarno (10), ustalone z góry - nie najlepsze
+DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "cnn" / "base_seed10.pt"
 
 # Zapasowe wagi trybu "rerank" - tylko dla checkpointu bez własnych wag. Normalnie wagi dobrane na val
 # są zapisane w checkpoincie (ablations.py albo evaluate.py --split val --tune).

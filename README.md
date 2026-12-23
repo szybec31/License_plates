@@ -78,8 +78,9 @@ Podział `dataset` jest **przeniesiony** z `dataset_old`: to samo zdjęcie trafi
 
 **Eksperyment** to każde kontrolowane porównanie. **Ablacja** jest jego szczególnym rodzajem: usuwamy lub ograniczamy jeden element modelu, żeby zmierzyć jego wkład. Zmiana rozmiaru wejścia albo dołożenie warstwy to eksperyment, ale nie ablacja. W skryptach odpowiadają temu grupy `ablation` i `experiment`.
 
-- Każdy wariant różni się jedną zmianą od wariantu odniesienia i jest uczony na 5 ziarnach: 42, 1, 2, 3, 4. Kolejność: wszystkie warianty na jednym ziarnie, potem następne ziarno.
-- Wynik to średnia ± odchylenie standardowe (n-1). Różnica względem odniesienia liczona jest parami, na tych samych ziarnach (sparowany test t). Przy 5 ziarnach i wielu wariantach wartość p jest wskazówką, a nie dowodem.
+- Każdy wariant różni się jedną zmianą od wariantu odniesienia i jest uczony na 3 ziarnach: 10, 100, 1000. Kolejność: wszystkie warianty na jednym ziarnie, potem następne ziarno.
+- Domyślnie uruchamiany jest **zestaw podstawowy** (w tabelach oznaczony gwiazdką), czyli CNN: `base`, `weak_labels`, `no_aug`, `no_noise`, oraz CRNN: `base`, `no_aug`, `no_lstm`, `h48w192`. To 12 przebiegów na model i zbiór. Pozostałe warianty są opcjonalne: `--group all` albo `--only <wariant>`.
+- Wynik to średnia ± odchylenie standardowe (n-1). Różnica względem odniesienia liczona jest parami, na tych samych ziarnach (sparowany test t). Przy 3 ziarnach wartość p jest wskazówką, a nie dowodem.
 - `plate_acc_o0i1` to metryka pomocnicza, w której O = 0 oraz I = 1.
 - Przerwane obliczenia wznawia ta sama komenda. Przebiegi ukończone z tą samą konfiguracją i tym samym podziałem są pomijane (`--force` uczy od nowa).
 
@@ -87,9 +88,9 @@ Podział `dataset` jest **przeniesiony** z `dataset_old`: to samo zdjęcie trafi
 
 | Grupa | Wariant | Zmiana względem `base` |
 |---|---|---|
-| ablacja | `weak_labels` | bez uzgadniania etykiet znaków |
-| ablacja | `no_aug` | bez augmentacji |
-| ablacja | `no_noise` | bez klasy `noise` |
+| ablacja | `weak_labels`* | bez uzgadniania etykiet znaków |
+| ablacja | `no_aug`* | bez augmentacji |
+| ablacja | `no_noise`* | bez klasy `noise` |
 | ablacja | `balance_none` | bez ważenia klas |
 | ablacja | `no_dropout` | bez dropoutu |
 | ablacja | `no_smoothing` | bez label smoothing |
@@ -103,22 +104,23 @@ Kolumny `heuristic` i `rerank` pokazują dodatkowo, ile daje wybór wariantu seg
 
 | Grupa | Wariant | Zmiana |
 |---|---|---|
-| ablacja | `no_aug` | bez augmentacji |
+| ablacja | `no_aug`* | bez augmentacji |
 | ablacja | `aug_geo` / `aug_photo` | tylko augmentacja geometryczna / tylko wyglądu |
-| ablacja | `no_lstm` | bez BiLSTM |
+| ablacja | `no_lstm`* | bez BiLSTM |
 | ablacja | `no_dropout` | bez dropoutu |
 | eksperyment | `lstm2` | 2 warstwy BiLSTM |
 | eksperyment | `width16` | węższa sieć |
 | eksperyment | `data50` | połowa tablic treningowych, tyle samo kroków uczenia |
 | eksperyment | `pad` | margines 4% po bokach |
-| eksperyment | `w160`, `w192`, `h48w192` | wejście 32x160, 32x192, 48x192; odniesieniem jest `pad` |
+| eksperyment | `h48w192`* | wejście 48x192 z marginesem 4%; odniesieniem jest `base` |
+| eksperyment | `w160`, `w192` | wejście 32x160, 32x192 z marginesem; odniesieniem jest `pad` |
 
 **Reguła wyboru modeli końcowych** (ustalona przed uruchomieniem, wyłącznie na val zbioru `dataset`; te same warianty dla obu zbiorów):
 - CNN: `base`.
-- CRNN: spośród `base`, `pad`, `w160`, `w192`, `h48w192` najwyższa średnia dokładność tablic. Gdy różnica jest mniejsza niż 1 p.p., decyduje niższy średni CER.
+- CRNN: `base` albo `h48w192`, ten o wyższej średniej dokładności tablic. Gdy różnica jest mniejsza niż 1 p.p., decyduje niższy średni CER.
 - fast-plate-ocr: najwyższa dokładność tablic, przy remisie niższy CER.
 
-Zbiór testowy uruchamiamy dopiero po wyborze, dla wszystkich 5 ziaren wybranego wariantu.
+Zbiór testowy uruchamiamy dopiero po wyborze, dla wszystkich 3 ziaren wybranego wariantu.
 
 ### Uruchomienie wszystkich eksperymentów (serwer Linux)
 
@@ -154,6 +156,13 @@ python experiments/audit_dataset.py --dataset dataset
 ```bash
 python experiments/cnn_segmentation/ablations.py --dataset dataset --smoke
 python experiments/crnn/ablations.py --dataset dataset --smoke
+```
+
+**Liczba wątków.** Na serwerach z wieloma rdzeniami PyTorch i OpenCV potrafią uruchomić tyle wątków, że zamiast przyspieszać, blokują się nawzajem. Szczególnie dotyczy to sytuacji, gdy zadanie ma przydzielone tylko kilka rdzeni. Przed długimi obliczeniami:
+
+```bash
+nproc                                   # rdzenie dostępne dla zadania
+export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENCV_FOR_THREADS_NUM=4   # nie więcej niż nproc
 ```
 
 **4. Eksperymenty CNN**
@@ -202,9 +211,10 @@ Przydatne opcje obu skryptów `ablations.py`:
 
 | Opcja | Działanie |
 |---|---|
-| `--only base no_aug` | tylko wybrane warianty, każdy na 5 ziarnach |
-| `--group ablation` / `--group experiment` | tylko ablacje / tylko pozostałe eksperymenty (oraz `base`) |
-| `--seeds 42 1` | wybrane ziarna |
+| `--only base no_aug` | tylko wybrane warianty, każdy na 3 ziarnach |
+| `--group all` | wszystkie warianty zamiast zestawu podstawowego |
+| `--group ablation` / `--group experiment` | wszystkie ablacje / wszystkie pozostałe eksperymenty (oraz `base`) |
+| `--seeds 10 100` | wybrane ziarna |
 | `--summary` | tylko przeliczenie tabel z gotowych wyników |
 | `--force` | ponowny trening ukończonych przebiegów |
 
@@ -231,7 +241,7 @@ W porównaniu zbiorów na teście `old_fixed` oznacza model uczony na starych et
 
 **Ograniczenie:** używany zbiór danych (European License Plates, Kaggle) jest publiczny, a autor fast-plate-ocr nie publikuje listy obrazów użytych do uczenia modeli. Nie można więc wykluczyć, że część naszych obrazów walidacyjnych i testowych (lub inne zdjęcia tych samych tablic) była w zbiorze uczącym tych modeli. Nie da się tego sprawdzić, dlatego wynik fast-plate-ocr należy traktować jako optymistyczne oszacowanie z góry, a nie wynik na danych, których model nie widział. Nasze modele (CNN + segmentacja, CRNN) były uczone wyłącznie na podziale train i ich wyniki na test tego problemu nie mają. Porównanie pokazuje zatem, jak daleko są nasze modele od dojrzałego, gotowego rozwiązania uczonego na dużo większych danych, a nie który model jest "lepszy" w ścisłym sensie.
 
-**Odczyt pojedynczego obrazu** (po wytrenowaniu, domyślnie ziarno 42)
+**Odczyt pojedynczego obrazu** (po wytrenowaniu, domyślnie ziarno 10)
 
 ```bash
 python experiments/cnn_segmentation/predict.py --dataset dataset dataset/0310CRG.png

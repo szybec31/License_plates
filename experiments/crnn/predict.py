@@ -22,9 +22,9 @@ from crnn.dataset import build_transforms, preprocess
 from crnn.model import greedy_decode, load_checkpoint
 
 
-# Model do odczytu pojedynczych obrazów: wejście 48x192, margines 4%. Ziarno 42 ustalone z góry
-# (nie najlepsze z pięciu). Powstaje w ablations.py. Po wyborze innego wariantu na val zmień nazwę.
-DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "crnn" / "h48w192_seed42.pt"
+# Model do odczytu pojedynczych obrazów: wejście 48x192, margines 4%. Pierwsze ziarno (10) ustalone z góry
+# (nie najlepsze). Powstaje w ablations.py. Po wyborze innego wariantu na val zmień nazwę.
+DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "crnn" / "h48w192_seed10.pt"
 
 
 class CRNNReader:

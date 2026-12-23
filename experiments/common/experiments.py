@@ -28,7 +28,7 @@ from scipy.stats import ttest_rel
 from common.data import DATASET_NAME, RESULTS_DIR, SPLITS_DIR
 
 
-DEFAULT_SEEDS = [42, 1, 2, 3, 4]
+DEFAULT_SEEDS = [10, 100, 1000]
 SMOKE_EPOCHS = 2
 
 
@@ -38,6 +38,7 @@ class Variant:
     description: str
     config: Any                # TrainConfig danego modelu (nazwa i ziarno są uzupełniane automatycznie)
     reference: str = "base"    # wariant, od którego ten różni się jedną zmianą
+    main: bool = False         # należy do podstawowego zestawu (uruchamianego domyślnie)
 
 
 def data_fingerprint() -> str:
@@ -91,12 +92,15 @@ def require_finished(model: str, name: str):
 def parse_args(description: str, variants: dict[str, Variant]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=description, formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="zbiór danych: --dataset dataset | dataset_old (domyślnie dataset)\n\nwarianty:\n" + "\n".join(
-            f"  {name:16s} [{v.group}] {v.description}" for name, v in variants.items()))
+        epilog="zbiór danych: --dataset dataset | dataset_old (domyślnie dataset)\n\n"
+               "warianty (* = zestaw podstawowy):\n" + "\n".join(
+            f"  {name:16s}{'*' if v.main or name == 'base' else ' '} [{v.group}] {v.description}"
+            for name, v in variants.items()))
     parser.add_argument("--only", nargs="+", choices=list(variants), metavar="WARIANT",
                         help="tylko wybrane warianty (każdy na wszystkich ziarnach)")
-    parser.add_argument("--group", choices=["all", "ablation", "experiment"], default="all",
-                        help="tylko ablacje albo tylko pozostałe eksperymenty (base jest zawsze)")
+    parser.add_argument("--group", choices=["main", "all", "ablation", "experiment"], default="main",
+                        help="main: zestaw podstawowy (domyślnie), all: wszystkie warianty, "
+                             "ablation / experiment: tylko ablacje / tylko pozostałe eksperymenty (base jest zawsze)")
     parser.add_argument("--seeds", nargs="+", type=int, default=DEFAULT_SEEDS)
     parser.add_argument("--force", action="store_true", help="ucz ponownie także ukończone przebiegi")
     parser.add_argument("--summary", action="store_true", help="tylko przelicz tabele z gotowych wyników")
@@ -120,7 +124,12 @@ def run_all(model: str, variants: dict[str, Variant], args: argparse.Namespace, 
             config = replace(config, epochs=SMOKE_EPOCHS)
         return adapt(config, args.smoke)
 
-    selected = args.only or [n for n, v in variants.items() if n == "base" or args.group in ("all", v.group)]
+    if args.only:
+        selected = args.only
+    elif args.group == "main":
+        selected = [n for n, v in variants.items() if n == "base" or v.main]
+    else:
+        selected = [n for n, v in variants.items() if n == "base" or args.group in ("all", v.group)]
     seeds = args.seeds[:1] if args.smoke else list(dict.fromkeys(args.seeds))
     print(f"Zbiór: {DATASET_NAME} | model: {model} | ziarna: {seeds} | warianty: {selected}", flush=True)
 
