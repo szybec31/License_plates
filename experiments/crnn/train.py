@@ -57,6 +57,7 @@ class TrainConfig:
     # architektura - mała sieć: przy ~500 obrazach większa (width 64, 2 warstwy LSTM) bardzo długo
     # stoi na płaskowyżu CTC (przewiduje same blanki) i nie zaczyna się uczyć
     width: int = 32                  # kanały pierwszego bloku (dalej 2x i 4x)
+    conv_blocks: int = 4             # liczba bloków konwolucyjnych (2-4, patrz crnn/model.py)
     lstm_hidden: int = 128
     lstm_layers: int = 1
     dropout: float = 0.2

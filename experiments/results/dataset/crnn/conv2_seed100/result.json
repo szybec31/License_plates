@@ -1,0 +1,36 @@
+{
+  "dataset": "dataset",
+  "fingerprint": "4061aa00abc48e3f",
+  "config": {
+    "name": "conv2_seed100",
+    "augment": true,
+    "aug_kind": "full",
+    "train_fraction": 1.0,
+    "img_height": 32,
+    "img_width": 128,
+    "pad": 0.0,
+    "width": 32,
+    "conv_blocks": 2,
+    "lstm_hidden": 128,
+    "lstm_layers": 1,
+    "dropout": 0.2,
+    "epochs": 250,
+    "batch_size": 16,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "grad_clip": 5.0,
+    "min_epochs": 60,
+    "patience": 250,
+    "seed": 100
+  },
+  "metrics": {
+    "val_plate_acc": 0.14563106796116504,
+    "val_plate_acc_o0i1": 0.1553398058252427,
+    "val_cer": 0.33520336605890605,
+    "val_length_acc": 0.4563106796116505,
+    "train_plate_acc_clean": 0.2625482625482625,
+    "best_epoch": 232,
+    "parameters": 227077,
+    "train_time_s": 403.7
+  }
+}
