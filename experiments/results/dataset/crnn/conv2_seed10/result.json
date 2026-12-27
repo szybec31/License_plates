@@ -23,14 +23,15 @@
     "patience": 250,
     "seed": 10
   },
+  "device": "GPU (NVIDIA GeForce RTX 5070 Ti)",
   "metrics": {
-    "val_plate_acc": 0.06796116504854369,
-    "val_plate_acc_o0i1": 0.07766990291262135,
-    "val_cer": 0.3899018232819074,
-    "val_length_acc": 0.42718446601941745,
-    "train_plate_acc_clean": 0.17953667953667954,
-    "best_epoch": 225,
+    "val_plate_acc": 0.038834951456310676,
+    "val_plate_acc_o0i1": 0.038834951456310676,
+    "val_cer": 0.4305750350631136,
+    "val_length_acc": 0.49514563106796117,
+    "train_plate_acc_clean": 0.1525096525096525,
+    "best_epoch": 209,
     "parameters": 227077,
-    "train_time_s": 436.1
+    "train_time_s": 111.0
   }
 }

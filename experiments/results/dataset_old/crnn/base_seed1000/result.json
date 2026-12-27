@@ -10,6 +10,7 @@
     "img_width": 128,
     "pad": 0.0,
     "width": 32,
+    "conv_blocks": 4,
     "lstm_hidden": 128,
     "lstm_layers": 1,
     "dropout": 0.2,
@@ -24,13 +25,13 @@
   },
   "device": "GPU (NVIDIA GeForce RTX 5070 Ti)",
   "metrics": {
-    "val_plate_acc": 0.7735849056603774,
+    "val_plate_acc": 0.7830188679245284,
     "val_plate_acc_o0i1": 0.839622641509434,
-    "val_cer": 0.0504774897680764,
+    "val_cer": 0.04911323328785812,
     "val_length_acc": 0.9905660377358491,
     "train_plate_acc_clean": 0.9961240310077519,
-    "best_epoch": 201,
+    "best_epoch": 187,
     "parameters": 809733,
-    "train_time_s": 111.2
+    "train_time_s": 129.5
   }
 }
