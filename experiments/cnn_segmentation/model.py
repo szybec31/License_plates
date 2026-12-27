@@ -76,6 +76,13 @@ def save_checkpoint(path: Path, model: CharCNN, config, classes: list[str], metr
     }, path)
 
 
+def save_rerank_weights(path: Path, alpha: float, beta: float, gamma: float):
+    """Dopisuje do checkpointu wagi trybu rerank dobrane na val dla tej właśnie sieci."""
+    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    checkpoint["rerank_weights"] = {"alpha": alpha, "beta": beta, "gamma": gamma}
+    torch.save(checkpoint, path)
+
+
 def load_checkpoint(path: Path, device: str | torch.device = "cpu") -> tuple[CharCNN, dict]:
     """Wczytuje sieć w trybie eval. Zwraca (model, cały checkpoint z konfiguracją i klasami)."""
     checkpoint = torch.load(path, map_location=device, weights_only=False)

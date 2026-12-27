@@ -1,0 +1,10 @@
+model_A,model_B,seed,only_A_correct,only_B_correct,p_value
+cnn,crnn,10,10,15,0.42435622215270996
+cnn,crnn,100,7,13,0.26317596435546875
+cnn,crnn,1000,3,13,0.021270751953125
+cnn,fast-plate-ocr,10,2,24,1.049041748046875e-05
+cnn,fast-plate-ocr,100,2,22,3.5881996154785156e-05
+cnn,fast-plate-ocr,1000,1,23,2.9802322387695312e-06
+crnn,fast-plate-ocr,10,1,18,7.62939453125e-05
+crnn,fast-plate-ocr,100,1,15,0.000518798828125
+crnn,fast-plate-ocr,1000,2,14,0.004180908203125

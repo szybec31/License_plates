@@ -5,14 +5,14 @@ Kryterium early stoppingu: dokładność odczytu całych tablic walidacyjnych (p
 dekodowanie greedy CTC.
 
 Wyniki:
-- experiments/checkpoints/crnn/<nazwa>.pt                - najlepszy model (poza gitem),
-- experiments/results/crnn/<nazwa>/history.csv            - przebieg treningu epoka po epoce,
-- experiments/results/crnn/<nazwa>/training_curves.png    - wykresy loss / dokładności / CER.
+- experiments/checkpoints/<zbiór>/crnn/<nazwa>.pt         - najlepszy model (poza gitem),
+- experiments/results/<zbiór>/crnn/<nazwa>/history.csv    - przebieg treningu epoka po epoce,
+- experiments/results/<zbiór>/crnn/<nazwa>/training_curves.png - wykresy loss / dokładności / CER.
+
+To pojedynczy trening do prób. Eksperymenty na wielu ziarnach uruchamia ablations.py.
 
 Przykłady:
-    python experiments/crnn/train.py                         # konfiguracja domyślna 32x128 ("default")
-    python experiments/crnn/train.py --name h48w192_e250 --img-height 48 --img-width 192 --pad 0.04 --epochs 250
-                                                             # model końcowy (wybrany na val)
+    python experiments/crnn/train.py --dataset dataset       # konfiguracja domyślna 32x128 ("default")
     python experiments/crnn/train.py --name no_aug --no-augment
     python experiments/crnn/train.py --name small --width 32 --lstm-hidden 64
 """
@@ -34,26 +34,30 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from common.data import RESULTS_DIR, ROOT_DIR
+from common.data import CHECKPOINTS_DIR, RESULTS_DIR
+from common.device import get_device
 from common.metrics import cer, plate_accuracy
 from crnn.dataset import BLANK, NUM_CLASSES, PlateDataset, collate
 from crnn.model import build_model, count_parameters, greedy_decode, save_checkpoint
 
 
-CHECKPOINT_DIR = ROOT_DIR / "experiments" / "checkpoints" / "crnn"
+CHECKPOINT_DIR = CHECKPOINTS_DIR / "crnn"
 CRNN_RESULTS_DIR = RESULTS_DIR / "crnn"
 
 
 @dataclass
 class TrainConfig:
-    name: str = "default"            # model końcowy to osobny wariant (h48w192_e250), patrz README
+    name: str = "default"
     augment: bool = True
+    aug_kind: str = "full"           # full | geometric | photometric (do ablacji, gdy augment=True)
+    train_fraction: float = 1.0      # część tablic treningowych (eksperyment z wielkością zbioru)
     img_height: int = 32             # wielokrotność 16 (4 poolingi po wysokości)
     img_width: int = 128             # wielokrotność 4; liczba kroków CTC = img_width / 4
     pad: float = 0.0                 # margines z lewej i prawej przed skalowaniem (ułamek szerokości)
     # architektura - mała sieć: przy ~500 obrazach większa (width 64, 2 warstwy LSTM) bardzo długo
     # stoi na płaskowyżu CTC (przewiduje same blanki) i nie zaczyna się uczyć
     width: int = 32                  # kanały pierwszego bloku (dalej 2x i 4x)
+    conv_blocks: int = 4             # liczba bloków konwolucyjnych (2-4, patrz crnn/model.py)
     lstm_hidden: int = 128
     lstm_layers: int = 1
     dropout: float = 0.2
@@ -72,10 +76,6 @@ def set_seed(seed: int):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-
-
-def get_device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 def ctc_loss(criterion: nn.CTCLoss, logits: torch.Tensor, targets, target_lengths) -> torch.Tensor:
@@ -127,7 +127,8 @@ def train(config: TrainConfig, verbose: bool = True) -> dict:
     checkpoint_path = CHECKPOINT_DIR / f"{config.name}.pt"
 
     size = dict(height=config.img_height, width=config.img_width, pad=config.pad)
-    train_ds = PlateDataset("train", train=config.augment, **size)
+    train_ds = PlateDataset("train", train=config.augment, aug_kind=config.aug_kind,
+                            fraction=config.train_fraction, seed=config.seed, **size)
     val_ds = PlateDataset("val", train=False, **size)
     generator = torch.Generator().manual_seed(config.seed)
     train_loader = DataLoader(train_ds, batch_size=config.batch_size, shuffle=True, collate_fn=collate,

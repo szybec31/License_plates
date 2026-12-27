@@ -17,19 +17,20 @@ import cv2
 import numpy as np
 import torch
 
-from common.data import ROOT_DIR
+from common.data import CHECKPOINTS_DIR
+from common.device import get_device
 from crnn.dataset import build_transforms, preprocess
 from crnn.model import greedy_decode, load_checkpoint
 
 
-# Model końcowy wybrany na val (najwyższa dokładność tablic, przy remisie niższy CER, potem wyższa
-# średnia z 10 ostatnich epok): wejście 48x192, margines 4%, 250 epok - wariant h48w192_e250
-DEFAULT_CHECKPOINT = ROOT_DIR / "experiments" / "checkpoints" / "crnn" / "h48w192_e250.pt"
+# Model do odczytu pojedynczych obrazów: wejście 48x192, margines 4%. Pierwsze ziarno (10) ustalone z góry
+# (nie najlepsze). Powstaje w ablations.py. Po wyborze innego wariantu na val zmień nazwę.
+DEFAULT_CHECKPOINT = CHECKPOINTS_DIR / "crnn" / "h48w192_seed10.pt"
 
 
 class CRNNReader:
     def __init__(self, checkpoint: Path = DEFAULT_CHECKPOINT, device: str | None = None):
-        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        self.device = torch.device(device or get_device())
         self.model, self.info = load_checkpoint(Path(checkpoint), self.device)
         self.transform = build_transforms(train=False)
         # Rozmiar wejścia z konfiguracji treningu (starsze checkpointy: 32 x 128 bez marginesu)

@@ -1,0 +1,5 @@
+variant,seed,val_plate_acc,val_plate_acc_o0i1,val_cer,val_length_acc,train_plate_acc_clean,best_epoch,parameters,train_time_s
+base,10,0.0,0.0,1.0,0.0,0.0,2,809733,1.8
+no_aug,10,0.0,0.0,1.0,0.0,0.0,2,809733,0.5
+no_lstm,10,0.0,0.0,1.0,0.0,0.0,2,540805,0.9
+h48w192,10,0.0,0.0,1.0,0.0,0.0,2,809733,1.2

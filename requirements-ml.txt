@@ -2,11 +2,10 @@ torch
 torchvision
 numpy
 pandas
+scipy
 matplotlib
 opencv-python
 Pillow
 tqdm
 scikit-learn
-scikit-image
-jiwer
 fast-plate-ocr[onnx]

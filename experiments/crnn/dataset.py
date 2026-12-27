@@ -88,24 +88,38 @@ class RandomInvert(torch.nn.Module):
         return 1 - image if torch.rand(1).item() < self.p else image
 
 
-def build_transforms(train: bool) -> v2.Compose:
-    """Augmentacja tylko geometryczna "w małej skali" - nie wolno np. odbijać w poziomie
-    ani mocno przycinać, bo zmieniłoby to tekst tablicy."""
+AUGMENTATION_KINDS = ("full", "geometric", "photometric")
+
+
+def build_transforms(train: bool, kind: str = "full") -> v2.Compose:
+    """Przekształcenia geometryczne tylko "w małej skali" - nie wolno np. odbijać w poziomie
+    ani mocno przycinać, bo zmieniłoby to tekst tablicy.
+
+    kind - do ablacji: "full" (wszystko), "geometric" (perspektywa, afiniczne) albo
+    "photometric" (grubość znaków, rozmycie, jasność / kontrast, odwrócenie, szum).
+    """
+    if kind not in AUGMENTATION_KINDS:
+        raise ValueError(f"Nieznany rodzaj augmentacji: {kind}")
     to_float = [v2.ToDtype(torch.float32, scale=True)]
     normalize = [v2.Normalize(mean=[0.5], std=[0.5])]
 
     if not train:
         return v2.Compose(to_float + normalize)
 
-    return v2.Compose([
-        RandomMorphology(p=0.2),
+    geometric = [
         v2.RandomApply([v2.RandomPerspective(distortion_scale=0.15, p=1.0, fill=128)], p=0.3),
         v2.RandomAffine(degrees=4, translate=(0.03, 0.08), scale=(0.9, 1.05), shear=(-8, 8, -2, 2), fill=128),
-        v2.RandomApply([v2.GaussianBlur(kernel_size=3, sigma=(0.3, 1.2))], p=0.3),
+    ] if kind != "photometric" else []
+    photometric = kind != "geometric"
+
+    return v2.Compose([
+        *([RandomMorphology(p=0.2)] if photometric else []),
+        *geometric,
+        *([v2.RandomApply([v2.GaussianBlur(kernel_size=3, sigma=(0.3, 1.2))], p=0.3)] if photometric else []),
         *to_float,
-        v2.RandomApply([v2.ColorJitter(brightness=0.4, contrast=0.5)], p=0.6),
-        RandomInvert(p=0.1),
-        AddGaussianNoise(p=0.3),
+        *([v2.RandomApply([v2.ColorJitter(brightness=0.4, contrast=0.5)], p=0.6),
+           RandomInvert(p=0.1),
+           AddGaussianNoise(p=0.3)] if photometric else []),
         *normalize,
     ])
 
@@ -117,11 +131,16 @@ class PlateDataset(Dataset):
     """
 
     def __init__(self, split: str, train: bool = False, height: int = IMG_HEIGHT, width: int = IMG_WIDTH,
-                 pad: float = 0.0):
+                 pad: float = 0.0, aug_kind: str = "full", fraction: float = 1.0, seed: int = 42):
         self.split = split
         self.samples = load_split(split).reset_index(drop=True)
+        if fraction < 1.0:
+            # Losowa część TABLIC (wszystkie zdjęcia wybranej tablicy) - eksperyment z wielkością zbioru
+            plates = self.samples["label"].unique()
+            keep = np.random.default_rng(seed).permutation(len(plates))[:max(1, round(fraction * len(plates)))]
+            self.samples = self.samples[self.samples["label"].isin(plates[keep])].reset_index(drop=True)
         self.labels = self.samples["label"].tolist()
-        self.transform = build_transforms(train)
+        self.transform = build_transforms(train, aug_kind)
         # Wczytanie w kolorze i konwersja w preprocess() - dokładnie tak samo jak przy odczycie
         # (predict.py / backend dostają kolorowe obrazy). IMREAD_GRAYSCALE daje nieco inne piksele.
         self.images = [

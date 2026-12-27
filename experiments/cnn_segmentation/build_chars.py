@@ -7,9 +7,9 @@ Dodatkowo powstaje klasa "noise": wycinki przesunięte o pół znaku (połówki 
 znaków) - przykłady błędnej segmentacji.
 
 Wyniki:
-- experiments/data/chars/<split>/*.png - wycinki 32x32,
-- experiments/data/chars/chars_<split>.csv - indeks (plik, znak, tablica, pozycja),
-- experiments/results/chars/ - siatki do ręcznego przeglądu i statystyki.
+- experiments/data/<zbiór>/chars/<split>/*.png - wycinki 32x32,
+- experiments/data/<zbiór>/chars/chars_<split>.csv - indeks (plik, znak, tablica, pozycja),
+- experiments/results/<zbiór>/chars/ - siatki do ręcznego przeglądu i statystyki.
 """
 import argparse
 import random
@@ -23,11 +23,13 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from common.data import ALPHABET, RESULTS_DIR, ROOT_DIR, load_image, load_split
+from common.data import ALPHABET, DATA_DIR, RESULTS_DIR, load_image, load_split
+from common.experiments import data_fingerprint
 from cnn_segmentation.segment import Box, crop_characters, segment_plate
 
 
-CHARS_DIR = ROOT_DIR / "experiments" / "data" / "chars"
+CHARS_DIR = DATA_DIR / "chars"
+FINGERPRINT_PATH = CHARS_DIR / "fingerprint.txt"     # z jakiego podziału danych powstały wycinki
 REVIEW_DIR = RESULTS_DIR / "chars"
 NOISE = "noise"
 CROP_SIZE = 32
@@ -147,20 +149,32 @@ def save_counts(frames: dict[str, pd.DataFrame]):
     print(counts.drop(NOISE).sort_values("train").head(8).to_string())
 
 
+def build(splits: list[str], noise_per_plate: int = 1):
+    FINGERPRINT_PATH.unlink(missing_ok=True)
+    frames = {}
+    for split in splits:
+        rng = random.Random(SEED)
+        frames[split] = build_split(split, noise_per_plate, rng)
+        save_review(frames[split], split, rng)
+
+    save_counts(frames)
+    if {"train", "val"} <= set(splits):
+        FINGERPRINT_PATH.write_text(data_fingerprint(), encoding="utf-8")
+    print(f"\nWycinki: {CHARS_DIR}\nPodglądy: {REVIEW_DIR}")
+
+
+def ensure_chars():
+    """Buduje wycinki train i val, jeżeli ich brak albo powstały z innego podziału danych."""
+    if not FINGERPRINT_PATH.exists() or FINGERPRINT_PATH.read_text(encoding="utf-8") != data_fingerprint():
+        build(["train", "val"])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--splits", nargs="+", default=["train", "val"])
     parser.add_argument("--noise-per-plate", type=int, default=1)
     args = parser.parse_args()
-
-    frames = {}
-    for split in args.splits:
-        rng = random.Random(SEED)
-        frames[split] = build_split(split, args.noise_per_plate, rng)
-        save_review(frames[split], split, rng)
-
-    save_counts(frames)
-    print(f"\nWycinki: {CHARS_DIR}\nPodglądy: {REVIEW_DIR}")
+    build(args.splits, args.noise_per_plate)
 
 
 if __name__ == "__main__":

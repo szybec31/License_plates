@@ -6,15 +6,16 @@ B. Cały pipeline - segmentacja + CNN na WSZYSTKICH tablicach podziału (także 
    segmentacja się myli): metryki z common/metrics.py, analiza źródła błędów
    (segmentacja vs klasyfikacja), porównanie trybów "heuristic" i "rerank" oraz wyrocznia.
 
-Opcja --tune przeszukuje siatkę wag ALPHA / BETA / GAMMA trybu rerank (robić tylko na val!).
+Szczegóły jednego przebiegu. Eksperymenty na wielu ziarnach: ablations.py, test: final_comparison.py.
+Opcja --tune (tylko z --split val) stroi wagi ALPHA / BETA / GAMMA trybu rerank i zapisuje je w checkpoincie.
 
-Wyniki: experiments/results/cnn/<nazwa checkpointu>/
+Wyniki: experiments/results/<zbiór>/cnn/<nazwa checkpointu>/
     classifier_<split>_per_class.csv, confusion_<split>.png,
     pipeline_<split>.csv (odczyt każdej tablicy), errors_<split>.png, summary_<split>.json
 
 Przykłady:
-    python experiments/cnn_segmentation/evaluate.py --split val --tune
-    python experiments/cnn_segmentation/evaluate.py --split test
+    python experiments/cnn_segmentation/evaluate.py --dataset dataset --split val
+    python experiments/cnn_segmentation/evaluate.py --checkpoint experiments/checkpoints/dataset/cnn/no_aug_seed1.pt
 """
 import argparse
 import itertools
@@ -37,9 +38,8 @@ from common.metrics import evaluate as evaluate_strings
 from cnn_segmentation.build_chars import CHARS_DIR, NOISE
 from cnn_segmentation.dataset import CharDataset
 from cnn_segmentation.evaluate_segmentation import draw_segmentation, save_grid
-from cnn_segmentation.model import count_parameters
-from cnn_segmentation.predict import (DEFAULT_ALPHA, DEFAULT_BETA, DEFAULT_CHECKPOINT, DEFAULT_GAMMA,
-                                      PlateReader, choose_variant)
+from cnn_segmentation.model import count_parameters, save_rerank_weights
+from cnn_segmentation.predict import DEFAULT_CHECKPOINT, PlateReader, choose_variant
 from cnn_segmentation.train import CNN_RESULTS_DIR, predict_dataset
 
 
@@ -147,23 +147,33 @@ def evaluate_pipeline(samples, readings, labels, mode, alpha, beta, gamma) -> tu
     return metrics, chosen
 
 
-def tune_rerank(readings, labels) -> tuple[float, float, float, pd.DataFrame]:
+def tune_rerank(readings, labels, verbose: bool = True) -> tuple[float, float, float, pd.DataFrame]:
     """Przeszukanie siatki. Kryterium: dokładność tablic, przy remisie CER, potem mniejsze wagi
     (prostszy model - mniejsze ryzyko przeuczenia na małym zbiorze walidacyjnym)."""
-    alphas = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 10, 15, 20, 30]
-    betas = [0, 0.25, 0.5, 1, 2]
+    alphas = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 10, 15, 20, 30, 50, 100]
+    betas = [0, 0.25, 0.5, 1, 2, 4, 8]
     gammas = [0, 0.1, 0.2, 0.3, 0.5, 1]
-    rows = []
+    # Składniki oceny (patrz variant_score w predict.py) liczone raz - siatka jest wtedy szybka
+    parts = [(np.array([v.segmentation.score for v in variants], dtype=float),
+              np.array([v.confidence for v in variants]),
+              np.array([v.noise_count for v in variants]),
+              np.array([int(v.char_mask.sum()) for v in variants]),
+              [v.text for v in variants]) for variants in readings]
+    rows, cache = [], {}
     for alpha, beta, gamma in itertools.product(alphas, betas, gammas):
-        preds = [choose_variant(v, "rerank", alpha, beta, gamma).text for v in readings]
-        m = evaluate_strings(preds, labels)
+        preds = tuple(texts[int(np.argmax(np.where(chars > 0, score + alpha * conf - beta * noise + gamma * chars, -1e9)))]
+                      for score, conf, noise, chars, texts in parts)
+        if preds not in cache:
+            cache[preds] = evaluate_strings(list(preds), labels)
+        m = cache[preds]
         rows.append({"alpha": alpha, "beta": beta, "gamma": gamma,
                      "plate_accuracy": m["plate_accuracy"], "cer": m["cer"]})
     table = pd.DataFrame(rows)
     table["weights_sum"] = table["alpha"] + table["beta"] + table["gamma"]
     table = table.sort_values(["plate_accuracy", "cer", "weights_sum"], ascending=[False, True, True])
-    print("\n=== Strojenie trybu rerank (10 najlepszych) ===")
-    print(table.head(10).to_string(index=False))
+    if verbose:
+        print("\n=== Strojenie trybu rerank (10 najlepszych) ===")
+        print(table.head(10).to_string(index=False))
     best = table.iloc[0]
     return float(best["alpha"]), float(best["beta"]), float(best["gamma"]), table
 
@@ -191,13 +201,16 @@ def main():
     parser = argparse.ArgumentParser(description="Ewaluacja CNN z segmentacją")
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument("--split", default="val", choices=["train", "val", "test"])
-    parser.add_argument("--alpha", type=float, default=DEFAULT_ALPHA)
-    parser.add_argument("--beta", type=float, default=DEFAULT_BETA)
-    parser.add_argument("--gamma", type=float, default=DEFAULT_GAMMA)
-    parser.add_argument("--tune", action="store_true", help="dobierz ALPHA/BETA/GAMMA na tym podziale")
+    parser.add_argument("--alpha", type=float, help="domyślnie wagi zapisane w checkpoincie")
+    parser.add_argument("--beta", type=float)
+    parser.add_argument("--gamma", type=float)
+    parser.add_argument("--tune", action="store_true", help="dobierz ALPHA/BETA/GAMMA na val i zapisz w checkpoincie")
     args = parser.parse_args()
+    if args.tune and args.split != "val":
+        parser.error("--tune tylko z --split val")
 
-    reader = PlateReader(args.checkpoint, device="cpu")
+    reader = PlateReader(args.checkpoint, device="cpu", alpha=args.alpha, beta=args.beta, gamma=args.gamma)
+    args.alpha, args.beta, args.gamma = reader.alpha, reader.beta, reader.gamma
     out_dir = CNN_RESULTS_DIR / args.checkpoint.stem
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -211,8 +224,8 @@ def main():
     if args.tune:
         args.alpha, args.beta, args.gamma, table = tune_rerank(readings, labels)
         table.to_csv(out_dir / f"tune_rerank_{args.split}.csv", index=False)
-        print(f"Najlepsze: ALPHA={args.alpha}, BETA={args.beta}, GAMMA={args.gamma} "
-              f"(wpisz je jako DEFAULT_ALPHA / DEFAULT_BETA / DEFAULT_GAMMA w predict.py)")
+        save_rerank_weights(args.checkpoint, args.alpha, args.beta, args.gamma)
+        print(f"Najlepsze: ALPHA={args.alpha}, BETA={args.beta}, GAMMA={args.gamma} (zapisane w checkpoincie)")
 
     summary["ms_per_plate_cpu"] = round(ms_per_plate, 1)
     summary["rerank_weights"] = {"alpha": args.alpha, "beta": args.beta, "gamma": args.gamma}

@@ -1,0 +1,40 @@
+{
+  "dataset": "dataset",
+  "fingerprint": "4061aa00abc48e3f",
+  "config": {
+    "name": "smoke_weak_labels_seed10",
+    "data": "chars",
+    "augment": true,
+    "with_noise": true,
+    "balancing": "weights",
+    "blocks": 3,
+    "width": 32,
+    "convs_per_block": 2,
+    "hidden": 256,
+    "dropout": 0.3,
+    "epochs": 2,
+    "batch_size": 64,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "label_smoothing": 0.05,
+    "patience": 15,
+    "seed": 10
+  },
+  "device": "GPU (NVIDIA GeForce RTX 5070 Ti)",
+  "metrics": {
+    "heuristic_plate_acc": 0.4368932038834951,
+    "heuristic_plate_acc_o0i1": 0.49514563106796117,
+    "heuristic_cer": 0.20757363253856942,
+    "rerank_plate_acc": 0.46601941747572817,
+    "rerank_plate_acc_o0i1": 0.5242718446601942,
+    "rerank_cer": 0.14866760168302945,
+    "oracle_plate_acc": 0.5048543689320388,
+    "val_char_acc": 0.8705357142857143,
+    "alpha": 10.0,
+    "beta": 0.5,
+    "gamma": 0.5,
+    "best_epoch": 2,
+    "parameters": 820933,
+    "train_time_s": 3.3
+  }
+}

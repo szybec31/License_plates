@@ -15,16 +15,16 @@ naszych obrazów val / test (lub inne zdjęcia tych samych tablic) była w zbior
 Wynik należy więc traktować jako optymistyczne oszacowanie z góry, a nie jako wynik na danych,
 których model nie widział - w przeciwieństwie do naszych modeli, uczonych wyłącznie na train.
 
-Wyniki: experiments/results/pretrained_ocr/fast_plate_ocr_<model>/
+Model jest gotowy i deterministyczny, więc nie ma ziaren ani odchylenia standardowego.
+
+Wyniki: experiments/results/<zbiór>/pretrained_ocr/fast_plate_ocr_<model>/
     predictions_<split>.csv, summary_<split>.json, errors_<split>.png
 
 Instalacja (jednorazowo; wagi ~5 MB na model pobierane do ~/.cache/fast-plate-ocr przy 1. użyciu):
     python -m pip install "fast-plate-ocr[onnx]"
 
 Przykłady:
-    python experiments/pretrained_ocr/fast_plate_ocr_eval.py --split val                  # wszystkie modele
-    python experiments/pretrained_ocr/fast_plate_ocr_eval.py --split test --model cct-xs-v2-global-model
-                                                                     # model wybrany na val
+    python experiments/pretrained_ocr/fast_plate_ocr_eval.py --dataset dataset --split val   # wszystkie modele
 """
 import argparse
 import json
@@ -100,7 +100,7 @@ def evaluate_model(model_name: str, samples: pd.DataFrame, split: str) -> dict:
     print(f"[{model_name}] dokładność tablic {metrics['plate_accuracy']:.2%}  CER {metrics['cer']:.3f}  "
           f"dokładność długości {metrics['length_accuracy']:.2%}  ({ms_per_plate:.1f} ms/tablicę)")
     print(f"    pomyłki: {metrics['top_confusions'][:6]}")
-    return {"model": model_name, **{k: metrics[k] for k in ("plate_accuracy", "cer", "length_accuracy")},
+    return {"model": model_name, **{k: metrics[k] for k in ("plate_accuracy", "plate_accuracy_o0i1", "cer", "length_accuracy")},
             "ms_per_plate_cpu": round(ms_per_plate, 1)}
 
 

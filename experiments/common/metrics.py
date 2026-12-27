@@ -29,6 +29,11 @@ def plate_accuracy(predictions: list[str], labels: list[str]) -> float:
     return sum(p == t for p, t in zip(predictions, labels)) / len(labels)
 
 
+def merge_ambiguous(text: str) -> str:
+    """Utożsamia znaki nieodróżnialne na części tablic: O = 0, I = 1."""
+    return text.replace("O", "0").replace("I", "1")
+
+
 def char_confusions(predictions: list[str], labels: list[str]) -> Counter:
     """Pomyłki (prawdziwy, przewidziany) dla par o równej długości, porównywane pozycja po pozycji."""
     confusions = Counter()
@@ -49,6 +54,9 @@ def evaluate(predictions: list[str], labels: list[str]) -> dict:
     return {
         "n": len(labels),
         "plate_accuracy": plate_accuracy(predictions, labels),
+        # Metryka pomocnicza: pomyłki O/0 i I/1 nie są liczone jako błąd (o znaku decyduje format kraju)
+        "plate_accuracy_o0i1": plate_accuracy([merge_ambiguous(p) for p in predictions],
+                                              [merge_ambiguous(t) for t in labels]),
         "cer": cer(predictions, labels),
         "length_accuracy": sum(len(p) == len(t) for p, t in zip(predictions, labels)) / len(labels),
         "top_confusions": char_confusions(predictions, labels).most_common(10),

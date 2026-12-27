@@ -1,51 +1,67 @@
-"""Ablacje CRNN (etap 4): co daje każdy element konfiguracji.
+"""Ablacje i eksperymenty CRNN powtarzane na wielu ziarnach (średnia ± odchylenie standardowe).
 
-Każdy wariant to konfiguracja domyślna z train.py (32x128, tu pod nazwą "base") z JEDNĄ zmianą. Dla każdego:
-1. trening (train.py),
-2. odczyt wszystkich tablic val (greedy CTC) - metryki z common/metrics.py,
-3. odczyt tablic train BEZ augmentacji - luka train/val pokazuje przeuczenie.
+Każdy wariant różni się JEDNĄ zmianą od wariantu odniesienia: "base", a dla w160 / w192 - "pad"
+(32x128 z marginesem). Domyślnie uruchamiany jest zestaw podstawowy (base, no_aug, no_lstm, h48w192)
+na 3 ziarnach; pozostałe warianty: --group all albo --only. Wszystkie warianty uczone są przez pełny harmonogram OneCycle (bez early
+stoppingu, zapisywana jest najlepsza epoka na val). Dzięki temu warianty, które później wychodzą
+z płaskowyżu CTC, mają taki sam budżet uczenia jak pozostałe.
 
-"base" trenowany także z innymi ziarnami losowania - rozrzut pokazuje, jakie różnice są
-w granicach szumu (przy 106 tablicach val jedna tablica to ~0,9 p.p.).
+Dla każdego przebiegu: odczyt wszystkich tablic val oraz tablic train bez augmentacji (luka = przeuczenie).
+Zbiór testowy NIE jest tu używany - służy do niego final_comparison.py.
 
-Wynik: experiments/results/crnn/ablations.csv (+ wypisana tabela).
-Checkpointy wariantów: experiments/checkpoints/crnn/<nazwa>.pt (model końcowy h48w192_e250.pt
-nie jest tu trenowany ani nadpisywany).
-
-    python experiments/crnn/ablations.py                         # wszystko (~1,5-2 h na CPU)
-    python experiments/crnn/ablations.py --only base no_aug
-    python experiments/crnn/ablations.py --skip-existing         # nie trenuj ponownie
+    python experiments/crnn/ablations.py --dataset dataset                     # zestaw podstawowy, 3 ziarna
+    python experiments/crnn/ablations.py --dataset dataset --only base no_aug  # 3x base i 3x no_aug
+    python experiments/crnn/ablations.py --dataset dataset --group all         # wszystkie warianty
+    python experiments/crnn/ablations.py --dataset dataset_old --group ablation
+    python experiments/crnn/ablations.py --dataset dataset --seeds 10 100      # wybrane ziarna
+    python experiments/crnn/ablations.py --dataset dataset --smoke             # szybka próba działania
 """
-import argparse
 import sys
 from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import pandas as pd
-
 from common.data import load_image, load_split
+from common.experiments import Variant, parse_args, run_all
 from common.metrics import evaluate as evaluate_strings
-from crnn.model import load_checkpoint
 from crnn.predict import CRNNReader
-from crnn.train import CHECKPOINT_DIR, CRNN_RESULTS_DIR, TrainConfig, train
+from crnn.train import CHECKPOINT_DIR, TrainConfig, train
 
 
-BASE = TrainConfig(name="base")
+EPOCHS = 250
+BASE = TrainConfig(epochs=EPOCHS, patience=EPOCHS)     # patience = epochs: pełny harmonogram
+PAD = replace(BASE, pad=0.04)
 
-ABLATIONS = {
-    "base":       ("konfiguracja domyślna (32x128, width 32, 1x BiLSTM 128)", BASE),
-    "base_seed1": ("inne ziarno losowania (1)", replace(BASE, name="base_seed1", seed=1)),
-    "base_seed2": ("inne ziarno losowania (2)", replace(BASE, name="base_seed2", seed=2)),
-    "no_aug":     ("bez augmentacji", replace(BASE, name="no_aug", augment=False)),
-    "no_lstm":    ("bez BiLSTM (klasyfikator na kolumnach CNN)", replace(BASE, name="no_lstm", lstm_layers=0)),
-    "lstm2":      ("2 warstwy BiLSTM", replace(BASE, name="lstm2", lstm_layers=2)),
-    "pad":        ("margines 4% z lewej i prawej", replace(BASE, name="pad", pad=0.04)),
-    "w160":       ("wejście 32x160 + margines", replace(BASE, name="w160", img_width=160, pad=0.04)),
-    "w192":       ("wejście 32x192 + margines", replace(BASE, name="w192", img_width=192, pad=0.04)),
-    "h48w192":    ("wejście 48x192 + margines", replace(BASE, name="h48w192", img_height=48, img_width=192, pad=0.04)),
+VARIANTS = {
+    "base":       Variant("base", "konfiguracja odniesienia: 32x128, width 32, 1x BiLSTM 128, augmentacja", BASE),
+    # ablacje - usunięty lub ograniczony element
+    "no_aug":     Variant("ablation", "bez augmentacji", replace(BASE, augment=False), main=True),
+    "aug_geo":    Variant("ablation", "tylko augmentacja geometryczna", replace(BASE, aug_kind="geometric")),
+    "aug_photo":  Variant("ablation", "tylko augmentacja wyglądu (rozmycie, jasność, szum, grubość)",
+                          replace(BASE, aug_kind="photometric")),
+    "no_lstm":    Variant("ablation", "bez BiLSTM (klasyfikator na kolumnach CNN)", replace(BASE, lstm_layers=0),
+                          main=True),
+    "no_dropout": Variant("ablation", "bez dropoutu", replace(BASE, dropout=0.0)),
+    "conv3":      Variant("ablation", "3 bloki konwolucyjne zamiast 4 (bez ostatniego)", replace(BASE, conv_blocks=3)),
+    "conv2":      Variant("ablation", "2 bloki konwolucyjne zamiast 4", replace(BASE, conv_blocks=2)),
+    # eksperymenty - inna wartość parametru
+    "lstm2":      Variant("experiment", "2 warstwy BiLSTM", replace(BASE, lstm_layers=2)),
+    "width16":    Variant("experiment", "węższa sieć (16-32-64 kanały)", replace(BASE, width=16)),
+    "width64":    Variant("experiment", "szersza sieć (64-128-256 kanałów)", replace(BASE, width=64)),
+    "lstm_h64":   Variant("experiment", "mniejszy BiLSTM (64 jednostki)", replace(BASE, lstm_hidden=64)),
+    "lstm_h256":  Variant("experiment", "większy BiLSTM (256 jednostek)", replace(BASE, lstm_hidden=256)),
+    "data50":     Variant("experiment", "połowa tablic treningowych (tyle samo kroków uczenia)",
+                          replace(BASE, train_fraction=0.5, epochs=2 * EPOCHS, patience=2 * EPOCHS)),
+    "pad":        Variant("experiment", "margines 4% z lewej i prawej", PAD),
+    "w160":       Variant("experiment", "wejście 32x160 + margines", replace(PAD, img_width=160), "pad"),
+    "w192":       Variant("experiment", "wejście 32x192 + margines", replace(PAD, img_width=192), "pad"),
+    # w zestawie podstawowym porównywany bezpośrednio z base (rozmiar wejścia i margines jako jedna zmiana)
+    "h48w192":    Variant("experiment", "wejście 48x192 + margines 4%", replace(PAD, img_height=48, img_width=192),
+                          main=True),
 }
+
+METRICS = ["val_plate_acc", "val_plate_acc_o0i1", "val_cer", "val_length_acc", "train_plate_acc_clean"]
 
 
 def read_split(reader: CRNNReader, split: str) -> dict:
@@ -54,51 +70,16 @@ def read_split(reader: CRNNReader, split: str) -> dict:
     return evaluate_strings(preds, samples["label"].tolist())
 
 
-def run(name: str, config: TrainConfig, skip_existing: bool) -> dict:
-    checkpoint = CHECKPOINT_DIR / f"{name}.pt"
-    if skip_existing and checkpoint.exists():
-        best = load_checkpoint(checkpoint)[1]["metrics"]
-        print(f"[{name}] checkpoint istnieje - pomijam trening")
-    else:
-        best = train(config, verbose=False)
-
-    reader = CRNNReader(checkpoint, device="cpu")
-    val = read_split(reader, "val")
-    tr = read_split(reader, "train")
-    row = {"name": name, "val_plate_acc": val["plate_accuracy"], "val_cer": val["cer"],
-           "val_length_acc": val["length_accuracy"], "train_plate_acc_clean": tr["plate_accuracy"],
-           "best_epoch": best["epoch"], "parameters": sum(p.numel() for p in reader.model.parameters()),
-           "train_time_s": best.get("train_time_s")}
-    print(f"[{name}] val tablice {row['val_plate_acc']:.2%} CER {row['val_cer']:.3f} | "
-          f"train (bez aug.) {row['train_plate_acc_clean']:.2%} | epoka {row['best_epoch']}")
-    return row
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Ablacje CRNN")
-    parser.add_argument("--only", nargs="+", choices=list(ABLATIONS))
-    parser.add_argument("--skip-existing", action="store_true")
-    args = parser.parse_args()
-
-    path = CRNN_RESULTS_DIR / "ablations.csv"
-    previous = pd.read_csv(path) if path.exists() else pd.DataFrame()
-
-    rows = []
-    for name in args.only or ABLATIONS:
-        description, config = ABLATIONS[name]
-        rows.append({**run(name, config, args.skip_existing), "description": description})
-
-    # Dopisanie do wcześniejszych wyników (--only nie kasuje pozostałych wierszy)
-    table = pd.concat([previous[~previous["name"].isin([r["name"] for r in rows])] if len(previous) else previous,
-                       pd.DataFrame(rows)])
-    order = {n: i for i, n in enumerate(ABLATIONS)}
-    table = table.sort_values("name", key=lambda s: s.map(order)).reset_index(drop=True)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(path, index=False)
-
-    print("\n" + table.drop(columns=["description"]).to_string(index=False, float_format=lambda v: f"{v:.4f}"))
-    print(f"\nWyniki: {path}")
+def run_one(config: TrainConfig) -> dict:
+    best = train(config, verbose=False)
+    reader = CRNNReader(CHECKPOINT_DIR / f"{config.name}.pt", device="cpu")
+    val, tr = read_split(reader, "val"), read_split(reader, "train")
+    return {"val_plate_acc": val["plate_accuracy"], "val_plate_acc_o0i1": val["plate_accuracy_o0i1"],
+            "val_cer": val["cer"], "val_length_acc": val["length_accuracy"],
+            "train_plate_acc_clean": tr["plate_accuracy"], "best_epoch": best["epoch"],
+            "parameters": best["parameters"], "train_time_s": best["train_time_s"]}
 
 
 if __name__ == "__main__":
-    main()
+    run_all("crnn", VARIANTS, parse_args("Ablacje i eksperymenty CRNN", VARIANTS), CHECKPOINT_DIR,
+            run_one, METRICS, main_metric="val_plate_acc")
