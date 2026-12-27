@@ -1,0 +1,51 @@
+{
+  "model": "fast-plate-ocr global-plates-mobile-vit-v2-model (gotowy, bez uczenia)",
+  "split": "val",
+  "ms_per_plate_cpu": 2.7,
+  "metrics": {
+    "n": 103,
+    "plate_accuracy": 0.912621359223301,
+    "plate_accuracy_o0i1": 0.9514563106796117,
+    "cer": 0.019635343618513323,
+    "length_accuracy": 0.9902912621359223,
+    "top_confusions": [
+      [
+        "0->O",
+        2
+      ],
+      [
+        "1->I",
+        2
+      ],
+      [
+        "Q->I",
+        1
+      ],
+      [
+        "O->0",
+        1
+      ],
+      [
+        "9->5",
+        1
+      ],
+      [
+        "8->9",
+        1
+      ],
+      [
+        "D->0",
+        1
+      ],
+      [
+        "M->H",
+        1
+      ],
+      [
+        "9->3",
+        1
+      ]
+    ]
+  },
+  "limitation": "publiczny zbiór danych - możliwe, że obrazy były w zbiorze uczącym modelu"
+}

@@ -96,6 +96,8 @@ Podział `dataset` jest **przeniesiony** z `dataset_old`: to samo zdjęcie trafi
 | ablacja | `no_smoothing` | bez label smoothing |
 | eksperyment | `balance_sampler` | losowanie ważone zamiast wag klas |
 | eksperyment | `blocks2` | 2 bloki konwolucyjne zamiast 3 |
+| eksperyment | `convs1` | 1 konwolucja w bloku zamiast 2 (3 warstwy konwolucyjne zamiast 6) |
+| eksperyment | `blocks2_convs1` | 2 bloki po 1 konwolucji (2 warstwy konwolucyjne); odniesieniem jest `convs1` |
 | eksperyment | `width16` | węższa sieć |
 
 Kolumny `heuristic` i `rerank` pokazują dodatkowo, ile daje wybór wariantu segmentacji przez sieć.
@@ -217,6 +219,20 @@ Przydatne opcje obu skryptów `ablations.py`:
 | `--seeds 10 100` | wybrane ziarna |
 | `--summary` | tylko przeliczenie tabel z gotowych wyników |
 | `--force` | ponowny trening ukończonych przebiegów |
+| `--device cpu` / `--device gpu` | trening na procesorze / na karcie NVIDIA (domyślnie `auto`: GPU, jeżeli jest dostępne) |
+
+### CPU czy GPU
+
+Urządzenie treningu wybiera opcja `--device auto | cpu | gpu`, dostępna też w `train.py` i `predict.py`. Ustawienie domyślne zmienia się w jednym miejscu: `DEFAULT_DEVICE` w `experiments/common/device.py`. Ocena całych tablic po treningu zawsze działa na CPU.
+
+GPU wymaga PyTorcha z CUDA (zwykłe `pip install torch` w Windows instaluje wersję tylko na CPU):
+
+```powershell
+python -m pip install --index-url https://download.pytorch.org/whl/cu132 "torch==2.15.0+cu132" "torchvision==0.29.1+cu132"
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+Ta sama wersja działa też z `--device cpu`. To samo ziarno daje na CPU i GPU nieco inne wyniki, a urządzenie nie wpływa na pomijanie ukończonych przebiegów, więc porównywane warianty najlepiej liczyć na jednym urządzeniu. Użyte urządzenie zapisuje `result.json`.
 
 ### Wyniki
 

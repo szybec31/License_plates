@@ -1,0 +1,104 @@
+plate,label,status,extra_boxes,fit_prob,variant,heuristic_variant,used_in_stage2
+00LH2877.png,00LH2877,bez zmian,0.0,0.9449764469112675,adaptive21_dark,adaptive21_dark,True
+0648BU.png,0648BU,bez zmian,0.0,0.9475684659535443,otsu_dark,otsu_dark,True
+103YC68.jpg,103YC68,zmieniony,0.0,0.8881891967726987,otsu_dark,adaptive41_dark,True
+1BQQ250.png,1BQQ250,zmieniony,0.0,0.953776359314909,otsu_dark,adaptive41_dark,True
+353ASK35.jpg,353ASK35,zmieniony,0.0,0.9472545610954075,adaptive41_dark,otsu_dark,True
+3956ZJ68.jpg,3956ZJ68,zmieniony,0.0,0.9751976334423718,otsu_dark,adaptive41_dark,True
+3H360E.png,3H360E,zmieniony,0.0,0.9640941968689029,adaptive81_dark,adaptive41_dark,False
+43TFQ92.png,43TFQ92,zmieniony,0.0,0.8900571259075145,otsu_light,adaptive81_light,True
+4CO78E.png,4CO78E,zmieniony,0.0,0.6461136448343605,adaptive81_dark,otsu_dark,True
+6473GZR.png,6473GZR,zmieniony,1.0,0.9327049522440427,otsu_dark,adaptive41_dark,False
+7770ZP14.jpg,7770ZP14,bez zmian,0.0,0.8964576385920915,otsu_dark,otsu_dark,True
+8326WWG34.png,8326WWG34,odrzucony,0.0,0.16564341572192498,otsu_dark_nolines,otsu_dark_nolines,True
+9089TW22.jpg,9089TW22,zmieniony,0.0,0.9242810496237356,otsu_dark,adaptive41_dark,True
+9R0Y888.png,9R0Y888,zmieniony,0.0,0.9542137909412585,adaptive81_dark,adaptive41_dark,True
+ABA1234.JPG,ABA1234,zmieniony,0.0,0.9556448733097869,adaptive21_dark,adaptive81_dark,True
+AEK5017.png,AEK5017,zmieniony,0.0,0.9449830324235381,otsu_dark,adaptive81_dark,True
+ANCL550.png,ANCL550,zmieniony,0.0,0.9759528433042838,adaptive81_dark,adaptive21_dark,True
+AP666TQ.jpg,AP666TQ,bez zmian,0.0,0.9505561212038818,otsu_dark,otsu_dark,True
+AR21346.png,AR21346,zmieniony,1.0,0.9254457365604608,otsu_dark,otsu_dark,False
+AX128FT.png,AX128FT,zmieniony,0.0,0.9140738764403243,adaptive81_dark,otsu_dark,True
+AZ998DA.png,AZ998DA,odrzucony,0.0,0.08642440152501857,adaptive21_dark_nolines,adaptive21_dark_nolines,True
+B24RRX.png,B24RRX,zmieniony,0.0,0.987765697149438,adaptive21_dark,otsu_dark,True
+B58RMB.png,B58RMB,bez zmian,0.0,0.9799880839619247,otsu_dark,otsu_dark,True
+B75MCY.png,B75MCY,odrzucony,0.0,0.013548496499932176,adaptive21_light_nolines,adaptive21_light_nolines,True
+B75MCY_1.png,B75MCY,odrzucony,,0.0,otsu_dark,adaptive81_dark_nolines,False
+B98LPM.png,B98LPM,odrzucony,2.0,0.06812108487013069,adaptive21_dark_nolines,adaptive21_light_nolines,True
+BA493MK.png,BA493MK,bez zmian,0.0,0.9719237025655469,adaptive21_dark,adaptive21_dark,True
+BA884XN.jpg,BA884XN,bez zmian,0.0,0.9744191002498283,adaptive41_dark,adaptive41_dark,True
+BAXB500.png,BAXB500,zmieniony,0.0,0.9665568480002954,adaptive41_dark,otsu_dark,True
+BE19260.png,BE19260,zmieniony,2.0,0.8582945044389532,otsu_dark,otsu_light_nolines,False
+BE850NF.jpg,BE850NF,bez zmian,0.0,0.9632953927377285,adaptive41_dark,adaptive41_dark,True
+BF283TX.png,BF283TX,odrzucony,0.0,0.011218821650398768,adaptive41_light_nolines,adaptive81_dark,False
+BH688GW.jpg,BH688GW,zmieniony,0.0,0.8974575345018505,adaptive21_dark,otsu_dark,True
+BP27305.png,BP27305,bez zmian,0.0,0.9818405923687696,otsu_dark,otsu_dark,True
+BRL702.png,BRL702,bez zmian,0.0,0.975096425540778,adaptive81_dark,adaptive81_dark,True
+BS45640.png,BS45640,bez zmian,0.0,0.932371114786908,adaptive81_dark,adaptive81_dark,True
+BS45640_1.png,BS45640,zmieniony,1.0,0.9029927432469024,otsu_dark,otsu_dark,False
+CA213ZN.jpg,CA213ZN,odrzucony,0.0,0.011396934194358145,adaptive21_light,otsu_dark,True
+CA6183BS.png,CA6183BS,zmieniony,0.0,0.9629271877512029,adaptive81_dark_nolines,adaptive81_dark,False
+CG673BQ.jpg,CG673BQ,zmieniony,0.0,0.6540216823753241,adaptive41_dark,adaptive81_dark,True
+CJ300YS.jpg,CJ300YS,odrzucony,,0.0,otsu_dark,otsu_dark,False
+CM855DY.png,CM855DY,zmieniony,0.0,0.9789124740111022,adaptive21_dark,adaptive81_dark,True
+CO2701AV.png,CO2701AV,zmieniony,0.0,0.786814437581392,adaptive41_dark,adaptive81_dark,True
+CQ699FC.jpg,CQ699FC,odrzucony,,0.0,otsu_dark,otsu_dark,False
+CW871ZR.jpg,CW871ZR,zmieniony,0.0,0.8274047782187118,otsu_dark,adaptive21_dark,True
+CZ743ZY.png,CZ743ZY,zmieniony,1.0,0.9232654694655246,adaptive21_dark,adaptive21_dark,False
+D042652.png,D042652,bez zmian,0.0,0.9736083858604248,otsu_dark,otsu_dark,True
+DJ115AO.png,DJ115AO,zmieniony,1.0,0.7229141482816182,adaptive41_dark_nolines,adaptive81_dark,True
+DP933CD.jpg,DP933CD,zmieniony,0.0,0.9534863227525318,adaptive21_dark,adaptive41_dark,True
+DY378ZH.jpg,DY378ZH,bez zmian,0.0,0.9672877546653821,otsu_dark,otsu_dark,True
+EH577PH.jpg,EH577PH,zmieniony,0.0,0.9866832375295504,otsu_dark,adaptive81_dark,True
+ER803WH.jpg,ER803WH,bez zmian,0.0,0.9558098176240647,otsu_dark,otsu_dark,True
+ES344.png,ES344,zmieniony,0.0,0.9809752100466418,otsu_dark,adaptive41_dark,False
+EX707HV.jpg,EX707HV,zmieniony,0.0,0.8636679974167207,adaptive81_dark,adaptive41_dark,True
+FB487GN.jpg,FB487GN,zmieniony,0.0,0.9317082037284528,otsu_dark_nolines,adaptive21_dark_nolines,True
+FC882MC.jpg,FC882MC,zmieniony,0.0,0.9664990895336533,adaptive41_dark,adaptive81_dark,True
+FL527JN.jpg,FL527JN,zmieniony,0.0,0.9907545114570726,adaptive81_light,adaptive41_light,True
+FM335RQ.jpg,FM335RQ,bez zmian,0.0,0.9401472450031496,otsu_dark,otsu_dark,True
+FOW653.png,FOW653,bez zmian,0.0,0.7982579109625847,otsu_dark,otsu_dark,True
+FQ032EC.jpg,FQ032EC,zmieniony,0.0,0.9426680836936739,otsu_dark,adaptive81_dark,True
+FR881CN.jpg,FR881CN,odrzucony,0.0,0.004390449446125894,otsu_light_nolines,otsu_light_nolines,True
+FR931PX.jpg,FR931PX,zmieniony,0.0,0.4984362425258003,adaptive81_dark_nolines,adaptive81_dark,False
+FS246WV.jpg,FS246WV,bez zmian,0.0,0.9717657855303414,adaptive81_dark,adaptive81_dark,True
+GL80013U.png,GL80013U,bez zmian,0.0,0.9246295111083794,otsu_dark,otsu_dark,True
+GO6600H.png,GO6600H,bez zmian,0.0,0.69631766821855,adaptive21_dark,adaptive21_dark,True
+GR69681.png,GR69681,bez zmian,0.0,0.9542963730873045,otsu_dark_nolines,otsu_dark_nolines,True
+GS049NP.png,GS049NP,bez zmian,0.0,0.92508934540251,adaptive81_dark,adaptive81_dark,True
+HDNE8880.png,HDNE8880,zmieniony,0.0,0.9767090586043676,otsu_dark,adaptive41_dark,True
+HH07194.PNG,HH07194,zmieniony,0.0,0.9759732210092168,otsu_dark,adaptive41_dark,True
+IF09DAA.png,IF09DAA,zmieniony,0.0,0.5012938056651788,adaptive81_dark,adaptive21_dark,True
+J444CJW.png,J444CJW,zmieniony,0.0,0.967326805815588,adaptive81_dark,otsu_dark,True
+JUX703.png,JUX703,zmieniony,0.0,0.9500493565869841,adaptive41_dark,adaptive81_dark,True
+KA761ET.png,KA761ET,bez zmian,0.0,0.9711798361215689,otsu_dark,otsu_dark,True
+KKA9052.png,KKA9052,zmieniony,0.0,0.9746862363906598,adaptive21_dark,adaptive81_dark,True
+KR336P.png,KR336P,bez zmian,0.0,0.9816989102735968,adaptive81_dark,adaptive81_dark,True
+LBHT71.png,LBHT71,odrzucony,,0.0,otsu_dark,adaptive21_dark,False
+LL2134.png,LL2134,zmieniony,0.0,0.9779409756142496,adaptive81_dark,adaptive21_dark,True
+MA5320AZ.png,MA5320AZ,bez zmian,0.0,0.9556204269819936,otsu_dark,otsu_dark,True
+MBDT781.JPG,MBDT781,zmieniony,0.0,0.9755122325054661,adaptive41_dark,otsu_dark,True
+MWWK908.png,MWWK908,zmieniony,0.0,0.9716061757870179,adaptive81_dark,otsu_dark,True
+NA516BN.png,NA516BN,zmieniony,0.0,0.9643217191372395,otsu_dark,adaptive81_dark,True
+PZ819CF.png,PZ819CF,zmieniony,0.0,0.9615976675319272,otsu_dark,adaptive81_dark,True
+QAAN006.png,QAAN006,zmieniony,0.0,0.9087860314453086,otsu_dark,adaptive41_dark,True
+QBY384.png,QBY384,zmieniony,0.0,0.94268800149995,otsu_dark,adaptive21_dark,False
+RK131F.png,RK131F,bez zmian,0.0,0.9114837731311378,adaptive41_dark,adaptive41_dark,True
+SAN9689.png,SAN9689,odrzucony,2.0,0.12501497893017297,adaptive41_dark_nolines,adaptive21_light_nolines,True
+SE8517BW.png,SE8517BW,zmieniony,0.0,0.9659386510362323,adaptive21_dark,otsu_dark,True
+SNG661.png,SNG661,bez zmian,0.0,0.9572327690297532,otsu_dark,otsu_dark,True
+SPO7211.JPG,SPO7211,zmieniony,0.0,0.7853870192835956,adaptive21_dark,adaptive41_dark,True
+SR11979.png,SR11979,zmieniony,0.0,0.6367732774910418,adaptive21_dark,adaptive41_dark,True
+SR15395.png,SR15395,odrzucony,,0.0,otsu_dark,otsu_light_nolines,False
+THW82986.png,THW82986,odrzucony,,0.0,otsu_dark,otsu_light_nolines,False
+VA6811T.png,VA6811T,zmieniony,0.0,0.9700859150684797,otsu_dark,adaptive41_dark,True
+VI496AN.png,VI496AN,zmieniony,1.0,0.9157979253838185,otsu_dark,otsu_dark,False
+VJ8593.png,VJ8593,odrzucony,0.0,0.03602213063232366,adaptive41_light_nolines,adaptive81_light_nolines,True
+VU455CG.png,VU455CG,bez zmian,0.0,0.9814042004338697,otsu_dark,otsu_dark,True
+W0T560.png,W0T560,zmieniony,0.0,0.9525416639067635,otsu_dark,adaptive81_dark,False
+W373KE.jpg,W373KE,zmieniony,0.0,0.9854466513756616,adaptive81_dark,adaptive21_dark,False
+W584RP.png,W584RP,zmieniony,0.0,0.9736116239115031,otsu_dark,adaptive41_dark,False
+WW697BH.jpg,WW697BH,bez zmian,0.0,0.9275410647708437,otsu_dark,otsu_dark,True
+XNP5042.png,XNP5042,bez zmian,0.0,0.9580527603046199,adaptive81_dark,adaptive81_dark,True
+ZH818159.png,ZH818159,zmieniony,1.0,0.9256652975397472,adaptive41_dark,otsu_light_nolines,False
+ZU295AJ.png,ZU295AJ,zmieniony,0.0,0.9751077110804198,otsu_dark,adaptive41_dark,True

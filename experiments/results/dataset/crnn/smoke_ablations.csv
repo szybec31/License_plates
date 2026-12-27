@@ -1,0 +1,5 @@
+variant,group,description,seeds,val_plate_acc_mean,val_plate_acc_std,val_plate_acc_o0i1_mean,val_plate_acc_o0i1_std,val_cer_mean,val_cer_std,val_length_acc_mean,val_length_acc_std,train_plate_acc_clean_mean,train_plate_acc_clean_std,reference,delta,delta_std,p_value,paired_seeds
+base,base,"konfiguracja odniesienia: 32x128, width 32, 1x BiLSTM 128, augmentacja",1,0.0,,0.0,,1.0,,0.0,,0.0,,,,,,
+no_aug,ablation,bez augmentacji,1,0.0,,0.0,,1.0,,0.0,,0.0,,base,0.0,,,1.0
+no_lstm,ablation,bez BiLSTM (klasyfikator na kolumnach CNN),1,0.0,,0.0,,1.0,,0.0,,0.0,,base,0.0,,,1.0
+h48w192,experiment,wejście 48x192 + margines 4%,1,0.0,,0.0,,1.0,,0.0,,0.0,,base,0.0,,,1.0

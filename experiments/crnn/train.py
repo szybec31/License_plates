@@ -35,6 +35,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from common.data import CHECKPOINTS_DIR, RESULTS_DIR
+from common.device import get_device
 from common.metrics import cer, plate_accuracy
 from crnn.dataset import BLANK, NUM_CLASSES, PlateDataset, collate
 from crnn.model import build_model, count_parameters, greedy_decode, save_checkpoint
@@ -74,10 +75,6 @@ def set_seed(seed: int):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-
-
-def get_device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 def ctc_loss(criterion: nn.CTCLoss, logits: torch.Tensor, targets, target_lengths) -> torch.Tensor:

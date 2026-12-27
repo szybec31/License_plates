@@ -36,6 +36,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from common.data import CHECKPOINTS_DIR, RESULTS_DIR
+from common.device import get_device
 from cnn_segmentation.build_chars import CHARS_DIR, NOISE
 from cnn_segmentation.dataset import CharDataset
 from cnn_segmentation.model import build_model, count_parameters, save_checkpoint
@@ -74,10 +75,6 @@ def set_seed(seed: int):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-
-
-def get_device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 @torch.no_grad()

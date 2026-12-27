@@ -36,6 +36,7 @@ import numpy as np
 import torch
 
 from common.data import CHECKPOINTS_DIR
+from common.device import get_device
 from cnn_segmentation.build_chars import CROP_SIZE, NOISE
 from cnn_segmentation.model import load_checkpoint
 from cnn_segmentation.segment import Box, Segmentation, crop_characters, segment_variants
@@ -118,7 +119,7 @@ class PlateReader:
     def __init__(self, checkpoint: Path = DEFAULT_CHECKPOINT, device: str | None = None,
                  mode: str = "rerank", alpha: float | None = None, beta: float | None = None,
                  gamma: float | None = None):
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or get_device()
         self.model, info = load_checkpoint(Path(checkpoint), self.device)
         self.classes = info["classes"]
         # Wagi: podane jawnie > zapisane w checkpoincie > domyślne

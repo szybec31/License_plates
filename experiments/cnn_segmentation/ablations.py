@@ -53,6 +53,9 @@ VARIANTS = {
     # eksperymenty - inne rozwiązanie / parametr
     "balance_sampler": Variant("experiment", "WeightedRandomSampler zamiast wag klas", replace(BASE, balancing="sampler")),
     "blocks2":         Variant("experiment", "2 bloki konwolucyjne zamiast 3", replace(BASE, blocks=2)),
+    "convs1":          Variant("experiment", "1 konwolucja w bloku zamiast 2 (3 warstwy konw. zamiast 6)", replace(BASE, convs_per_block=1)),
+    "blocks2_convs1":  Variant("experiment", "2 bloki po 1 konwolucji (2 warstwy konw.)", replace(BASE, blocks=2, convs_per_block=1),
+                               reference="convs1"),
     "width16":         Variant("experiment", "węższa sieć (16-32-64 kanały)", replace(BASE, width=16)),
 }
 

@@ -61,10 +61,12 @@ def result_path(model: str, name: str) -> Path:
 
 
 def save_result(model: str, config, metrics: dict):
+    from common.device import describe_device
+
     path = result_path(model, config.name)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"dataset": DATASET_NAME, "fingerprint": data_fingerprint(), "config": asdict(config),
-               "metrics": metrics}
+               "device": describe_device(), "metrics": metrics}
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=float), encoding="utf-8")
 
 
@@ -92,7 +94,8 @@ def require_finished(model: str, name: str):
 def parse_args(description: str, variants: dict[str, Variant]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=description, formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="zbiór danych: --dataset dataset | dataset_old (domyślnie dataset)\n\n"
+        epilog="zbiór danych: --dataset dataset | dataset_old (domyślnie dataset)\n"
+               "urządzenie: --device auto | cpu | gpu (domyślnie z common/device.py)\n\n"
                "warianty (* = zestaw podstawowy):\n" + "\n".join(
             f"  {name:16s}{'*' if v.main or name == 'base' else ' '} [{v.group}] {v.description}"
             for name, v in variants.items()))
@@ -134,6 +137,8 @@ def run_all(model: str, variants: dict[str, Variant], args: argparse.Namespace, 
     print(f"Zbiór: {DATASET_NAME} | model: {model} | ziarna: {seeds} | warianty: {selected}", flush=True)
 
     if not args.summary:
+        from common.device import describe_device
+        print(f"Trening na: {describe_device()}", flush=True)
         total, k = len(seeds) * len(selected), 0
         for seed in seeds:
             prepared = False
