@@ -17,7 +17,7 @@ import argparse
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 from typing import Any, Callable
 
@@ -74,7 +74,10 @@ def load_result(model: str, config) -> dict | None:
     if not path.exists():
         return None
     saved = json.loads(path.read_text(encoding="utf-8"))
-    if saved["config"] != asdict(config) or saved["fingerprint"] != data_fingerprint():
+    # pole dodane do konfiguracji później, z wartością domyślną, nie unieważnia ukończonych przebiegów
+    defaults = {f.name: f.default for f in fields(config)}
+    current = {k: v for k, v in asdict(config).items() if k in saved["config"] or v != defaults[k]}
+    if saved["config"] != current or saved["fingerprint"] != data_fingerprint():
         return None
     return saved["metrics"]
 

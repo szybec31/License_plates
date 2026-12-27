@@ -108,8 +108,10 @@ Kolumny `heuristic` i `rerank` pokazują dodatkowo, ile daje wybór wariantu seg
 | ablacja | `aug_geo` / `aug_photo` | tylko augmentacja geometryczna / tylko wyglądu |
 | ablacja | `no_lstm`* | bez BiLSTM |
 | ablacja | `no_dropout` | bez dropoutu |
+| ablacja | `conv3` / `conv2` | 3 / 2 bloki konwolucyjne zamiast 4 |
 | eksperyment | `lstm2` | 2 warstwy BiLSTM |
-| eksperyment | `width16` | węższa sieć |
+| eksperyment | `lstm_h64` / `lstm_h256` | BiLSTM z 64 / 256 jednostkami zamiast 128 |
+| eksperyment | `width16` / `width64` | węższa / szersza sieć (16 / 64 kanały w pierwszym bloku zamiast 32) |
 | eksperyment | `data50` | połowa tablic treningowych, tyle samo kroków uczenia |
 | eksperyment | `pad` | margines 4% po bokach |
 | eksperyment | `h48w192`* | wejście 48x192 z marginesem 4%; odniesieniem jest `base` |
