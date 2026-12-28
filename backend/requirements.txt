@@ -4,10 +4,8 @@ fastapi
 uvicorn[standard]
 python-multipart
 
-# Image processing
-numpy
-Pillow
-opencv-python
+# Modele (PyTorch, OpenCV, fast-plate-ocr)
+-r ../requirements-ml.txt
 
 # Testing and code quality
 pytest
